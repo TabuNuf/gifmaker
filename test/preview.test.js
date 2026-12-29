@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { cropBox, keptSize } from '../src/ui/preview/cropBox.js';
 import { createFrames, keptRate, slotAt } from '../src/ui/preview/frames.js';
 import { passAt } from '../src/ui/preview/passes.js';
+import { chosenRow, sizeOf, viewOption } from '../src/ui/preview/resultView.js';
 import { previewSize } from '../src/shell/windows/previewSize.js';
 
 test('the preview window opens in the shape of the clip, between 320x240 and 960x720', () => {
@@ -65,4 +66,29 @@ test('one frame is kept for a slot, and every dropped one is closed', async () =
   await null;
   assert.deepEqual(closed.sort(), ['a', 'b', 'late']);
   assert.equal(frames.near(0), null);
+});
+
+const row = (more) => ({ id: 'r1', destination: 'steam-store', format: 'gif', state: 'done', bytes: 3_200_000, limit: 5_000_000, step: 3, ...more });
+
+test('the View list names each ticked file, and only a made one can be chosen', () => {
+  assert.deepEqual(viewOption(row()), { value: 'steam-store gif', label: 'Steam store page, GIF', disabled: false });
+  assert.equal(viewOption(row({ state: 'doesNotFit' })).disabled, false);
+  for (const [state, why] of [['waiting', 'not ready'], ['working', 'not ready'], ['doesNotFit', 'does not fit'], ['failed', 'failed'], [null, 'not made']]) {
+    assert.deepEqual(viewOption(row({ id: null, state })), { value: 'steam-store gif', label: `Steam store page, GIF (${why})`, disabled: true });
+  }
+});
+
+test('a chosen file stays while its id does, and another id, clip or state goes back to Live', () => {
+  const choice = { clip: 'a', key: 'steam-store gif', id: 'r1' };
+  assert.equal(chosenRow(choice, 'a', [row()]).id, 'r1');
+  assert.equal(chosenRow(choice, 'b', [row()]), null);
+  assert.equal(chosenRow(choice, 'a', [row({ id: 'r2' })]), null);
+  assert.equal(chosenRow(choice, 'a', [row({ id: null, state: 'waiting' })]), null);
+  assert.equal(chosenRow(choice, 'a', []), null);
+  assert.equal(chosenRow(null, 'a', [row()]), null);
+});
+
+test('the size of the shown file says when it is over the limit', () => {
+  assert.deepEqual(sizeOf(row()), { text: '3.2 of 5 MB', warning: false });
+  assert.deepEqual(sizeOf(row({ state: 'doesNotFit', bytes: 6_100_000 })), { text: '6.1 MB, over the limit of 5 MB.', warning: true });
 });

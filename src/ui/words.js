@@ -47,6 +47,13 @@ export const words = Object.freeze({
     title: 'Preview',
     none: 'Select a clip to watch it here.',
     again: 'Play again',
+    view: 'View',
+    live: 'Live',
+    notReady: 'not ready',
+    doesNotFit: 'does not fit',
+    failed: 'failed',
+    notMade: 'not made',
+    unready: (name, why) => `${name} (${why})`,
   }),
   timeline: Object.freeze({
     heading: (count) => `Clips (${count})`,

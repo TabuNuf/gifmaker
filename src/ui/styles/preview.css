@@ -3,7 +3,8 @@ body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; b
 .stage { position: relative; flex: 1; min-height: 0; }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 /* Only decodes: the canvas shows its frames, so none past the clip's end is seen. */
-.stage video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.stage .source { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.stage .result { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .hint { margin: auto; padding: var(--space-4); text-align: center; }
 .under {
   display: flex;
@@ -15,4 +16,9 @@ body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; b
   background: var(--color-panel);
 }
 .under p { margin: 0; }
+/* One line where it fits, so that a small window keeps its picture. */
+.under .select { flex-direction: row; align-items: center; gap: var(--space-2); max-width: 100%; }
+.under .select select { min-width: 0; }
+.size { font-size: var(--font-small); font-variant-numeric: tabular-nums; }
+.note-warning::before { content: "! "; font-weight: 700; }
 .note-warning { color: var(--color-warning); font-size: var(--font-small); }

@@ -1,9 +1,11 @@
 // The preview window: plays the selected clip's square as its loop says, and follows edits.
+// A made file chosen in the View list takes its place; see resultView.js.
 import { button } from '../components/index.js';
 import { words } from '../words.js';
 import { cropBox, keptSize } from './cropBox.js';
 import { createFrames, keptRate, slotAt } from './frames.js';
 import { passAt } from './passes.js';
+import { createResultView } from './resultView.js';
 
 // Frame times are fractions, so an end a hair away still counts.
 const EPSILON = 0.001;
@@ -19,15 +21,16 @@ const make = (tag, className, parent) => {
 const hint = make('p', 'hint', document.body);
 hint.textContent = words.preview.none;
 const stage = make('div', 'stage', document.body);
-const video = make('video', '', stage);
+const video = make('video', 'source', stage);
 video.muted = true;
 video.preload = 'auto';
 const canvas = make('canvas', '', stage);
 const context = canvas.getContext('2d');
 const under = make('div', 'under', document.body);
+const view = createResultView({ stage, bar: under, onChange: showingResult });
 const warning = make('p', 'note-warning', under);
 warning.textContent = words.problems.tooLongToBounce;
-const again = under.appendChild(button({ label: words.preview.again, onClick: () => restart() }));
+const again = under.appendChild(button({ label: words.preview.again, onClick: () => (view.showing ? view.again() : restart()) }));
 
 const frames = createFrames();
 let recording = null;
@@ -41,11 +44,14 @@ let asked = 0;
 let phase = 'seek';
 let pass = 0;
 let paused = false;
+// A made file is shown, and Live waits.
+let away = false;
 let reseek = false;
 let elapsed = 0;
 let last = null;
 let clock = 0;
 
+const stopped = () => paused || away;
 const turns = () => !clip.tooLongToBounce;
 const finished = () => passAt(pass, clip.loop, turns()) === null;
 const rate = () => keptRate(recording.framesPerSecond);
@@ -104,15 +110,20 @@ function toStart() {
   else video.currentTime = clip.start;
 }
 
+// The bar under the picture: there while a clip is, with Play again when there is something to start over.
+function controls() {
+  under.hidden = !clip;
+  warning.hidden = !clip?.tooLongToBounce;
+  again.hidden = !(view.showing || phase === 'done');
+}
+
 function startPass() {
-  again.hidden = true;
-  warning.hidden = !clip.tooLongToBounce;
-  under.hidden = warning.hidden;
+  again.hidden = !view.showing;
   if (passAt(pass, clip.loop, turns()) !== 'backward') return toStart();
   phase = 'backward';
   elapsed = 0;
   stopClock();
-  if (!paused) clock = requestAnimationFrame(tick);
+  if (!stopped()) clock = requestAnimationFrame(tick);
   return undefined;
 }
 
@@ -131,6 +142,7 @@ function restart() {
 }
 
 function resume() {
+  if (stopped()) return;
   if (phase === 'backward') clock = requestAnimationFrame(tick);
   else if (phase !== 'forward') return;
   // Playing an ended video would start the recording over.
@@ -140,12 +152,23 @@ function resume() {
 
 function togglePause() {
   if (!clip) return;
+  if (view.showing) return view.togglePause();
   if (phase === 'done') return restart();
   paused = !paused;
   if (!paused) return resume();
   stopClock();
   if (phase === 'forward') video.pause();
   return undefined;
+}
+
+function showingResult(showing) {
+  away = showing;
+  canvas.hidden = showing;
+  if (showing) {
+    stopClock();
+    if (phase === 'forward') video.pause();
+  } else if (clip) resume();
+  controls();
 }
 
 video.addEventListener('loadedmetadata', restart);
@@ -161,13 +184,12 @@ video.addEventListener('seeked', () => {
   draw();
   if (finished()) {
     phase = 'done';
-    under.hidden = false;
     again.hidden = false;
     return;
   }
   phase = 'forward';
   keep(video.currentTime);
-  if (!paused) video.play().catch(() => {});
+  if (!stopped()) video.play().catch(() => {});
 });
 video.addEventListener('ended', () => { if (clip && phase === 'forward') endPass(); });
 
@@ -189,7 +211,7 @@ function reframe() {
   else if (phase !== 'seek' && video.currentTime < clip.end - EPSILON) draw();
 }
 
-function show(sheet) {
+function showLive(sheet) {
   recording = sheet.recording;
   clip = sheet.clip;
   hint.hidden = Boolean(clip);
@@ -197,7 +219,6 @@ function show(sheet) {
   document.title = clip?.name ?? words.preview.title;
   if (!clip) {
     playing = '';
-    under.hidden = true;
     stopClock();
     video.pause();
     frames.clear();
@@ -210,6 +231,7 @@ function show(sheet) {
   const moved = JSON.stringify(clip.square) !== square;
   // Play pressed on a clip that has played its last time, or was paused.
   const replay = sheet.plays !== asked && (phase === 'done' || paused);
+  if (sheet.plays !== asked) view.again();
   asked = sheet.plays;
   playing = key;
   square = JSON.stringify(clip.square);
@@ -219,19 +241,26 @@ function show(sheet) {
     frames.clear();
     reseek = false;
     phase = 'seek';
-    under.hidden = true;
     video.src = url;
   } else if (changed || replay) restart();
   else if (moved) reframe();
 }
 
+function show(sheet) {
+  showLive(sheet);
+  view.update(sheet);
+  controls();
+}
+
+// Heard before the MP4's own controls, so that Space pauses once.
 document.addEventListener('keydown', (event) => {
   if (event.key !== ' ' || event.metaKey || event.ctrlKey || event.altKey) return;
-  // A button reached with the keyboard keeps Space for itself.
-  if (document.activeElement?.matches('button:focus-visible')) return;
+  // A button or list reached with the keyboard keeps Space for itself.
+  if (document.activeElement?.matches('button:focus-visible, select:focus-visible')) return;
   event.preventDefault();
+  event.stopPropagation();
   if (!event.repeat) togglePause();
-});
+}, { capture: true });
 
 under.hidden = true;
 window.gifmaker.listen(show);
