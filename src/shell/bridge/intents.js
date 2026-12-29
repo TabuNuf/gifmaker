@@ -12,6 +12,7 @@ const INTENTS = {
   ready: {},
   chooseRecording: {},
   showExport: { row: id },
+  openPreview: { id },
   // Passed on to the workspace.
   open: { path: text },
   selectClip: { id },

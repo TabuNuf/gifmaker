@@ -94,10 +94,11 @@ export async function startApp(home, { port = 9300 + Math.floor(Math.random() * 
   for (const stream of [child.stdout, child.stderr]) stream.on('data', (chunk) => { log += chunk; });
   const ended = new Promise((resolve) => { child.on('exit', resolve); });
   const stop = async () => { child.kill(); await Promise.race([ended, wait(3000).then(() => child.kill('SIGKILL'))]); };
-  try {
-    const target = await until('the page', async () => {
+  // Each window is a page of its own, found by its address.
+  const pageAt = async (address) => {
+    const target = await until(`the page at ${address}`, async () => {
       const list = await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).catch(() => []);
-      return list.find((each) => each.type === 'page' && each.url.startsWith('file:'));
+      return list.find((each) => each.type === 'page' && each.url.startsWith('file:') && each.url.includes(address));
     });
     const socket = new WebSocket(target.webSocketDebuggerUrl);
     await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
@@ -105,7 +106,11 @@ export async function startApp(home, { port = 9300 + Math.floor(Math.random() * 
     await page.call('Runtime.enable');
     await page.call('Log.enable');
     await page.call('Page.enable');
-    return { page, stop, log: () => log };
+    return page;
+  };
+  try {
+    const page = await pageAt('/ui/main/');
+    return { page, pageAt, stop, log: () => log };
   } catch (error) {
     await stop();
     throw new Error(`${error.message}\n${log}`);

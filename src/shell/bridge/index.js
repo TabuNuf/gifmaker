@@ -23,6 +23,7 @@ export class Bridge {
     if (intent.type === 'ready') this.#send();
     else if (intent.type === 'chooseRecording') await this.#choose();
     else if (intent.type === 'showExport') this.#show(intent.row);
+    else if (intent.type === 'openPreview') await this.#preview(intent.id);
     else await this.#workspace.apply(intent);
     return true;
   }
@@ -30,6 +31,11 @@ export class Bridge {
   async #choose() {
     const path = await this.#chooseFile();
     if (path) await this.#workspace.apply({ type: 'open', path });
+  }
+
+  async #preview(id) {
+    await this.#workspace.apply({ type: 'selectClip', id });
+    this.#windows.openPreview();
   }
 
   // The page names a row of the export list, and only a file made for it is shown.
@@ -40,5 +46,6 @@ export class Bridge {
 
   #send() {
     this.#windows.sendMain(this.#workspace.mainSheet());
+    this.#windows.sendPreview(this.#workspace.previewSheet());
   }
 }

@@ -44,7 +44,11 @@ async function start() {
   await media.clearCache();
   const output = new DownloadsOutput({ downloads: folders.downloads });
   const workspace = new Workspace({ encoder: media, output, missingTools: media.missingTools() });
-  const windows = new Windows({ page: here('./ui/main/index.html'), preload: here('./shell/preload.cjs') });
+  const windows = new Windows({
+    page: here('./ui/main/index.html'),
+    previewPage: here('./ui/preview/index.html'),
+    preload: here('./shell/preload.cjs'),
+  });
   const bridge = new Bridge({
     workspace,
     windows,

@@ -3,15 +3,21 @@ import { test } from 'node:test';
 import { Bridge } from '../src/shell/bridge/index.js';
 
 function setUp({ chosen = null } = {}) {
-  const seen = { applied: [], sent: [], shown: [] };
+  const seen = { applied: [], sent: [], previewed: [], shown: [], opened: 0 };
   let changed;
   const workspace = {
     onChange: (listener) => { changed = listener; },
     apply: (intent) => seen.applied.push(intent),
     mainSheet: () => ({ exports: { rows: [{ id: 'r1', path: '/d/a.gif' }, { id: 'r2', path: null }] } }),
+    previewSheet: () => ({ clip: null }),
   };
   const bridge = new Bridge({
-    workspace, windows: { sendMain: (sheet) => seen.sent.push(sheet) },
+    workspace,
+    windows: {
+      sendMain: (sheet) => seen.sent.push(sheet),
+      sendPreview: (sheet) => seen.previewed.push(sheet),
+      openPreview: () => { seen.opened += 1; },
+    },
     chooseFile: async () => chosen, showFile: (path) => seen.shown.push(path),
   });
   return { bridge, seen, change: () => changed() };
@@ -25,6 +31,15 @@ test('a known intent reaches the workspace, and each change sends a sheet', asyn
   change();
   await bridge.receive({ type: 'ready' });
   assert.equal(seen.sent.length, 2);
+  assert.deepEqual(seen.previewed, [{ clip: null }, { clip: null }]);
+});
+
+test('opening the preview selects the clip first', async () => {
+  const { bridge, seen } = setUp();
+  assert.equal(await bridge.receive({ type: 'openPreview', id: 'clip-2' }), true);
+  assert.deepEqual(seen.applied, [{ type: 'selectClip', id: 'clip-2' }]);
+  assert.equal(seen.opened, 1);
+  assert.equal(await bridge.receive({ type: 'openPreview' }), false);
 });
 
 test('unknown intents and wrong values are refused', async () => {

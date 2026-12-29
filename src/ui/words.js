@@ -13,6 +13,10 @@ export const words = Object.freeze({
     fallback: (number) => `Clip ${number}`,
     add: 'New clip',
   }),
+  preview: Object.freeze({
+    title: 'Preview',
+    none: 'Select a clip to watch it here.',
+  }),
   timeline: Object.freeze({
     heading: (count) => `Clips (${count})`,
     actions: 'Clip actions',

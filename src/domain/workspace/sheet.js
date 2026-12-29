@@ -53,3 +53,15 @@ export function buildMainSheet({ recording, recordingId, clips, selected, notice
     exports,
   });
 }
+
+// Only what playing the selected clip takes.
+export function buildPreviewSheet({ recording, recordingId, clip }) {
+  const { width, height, framesPerSecond } = recording ?? {};
+  return structuredClone({
+    recording: recording && { id: recordingId, width, height, framesPerSecond },
+    clip: clip && {
+      id: clip.id, name: clip.name, square: clip.square, start: clip.start, end: clip.end,
+      loop: clip.loop, tooLongToBounce: tooLongToBounce(clip),
+    },
+  });
+}

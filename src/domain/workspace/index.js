@@ -3,7 +3,7 @@ import { createRecording } from '../recording/index.js';
 import { ClipList } from '../clips/index.js';
 import { FitSearch } from '../fit/index.js';
 import { ExportRun } from '../export/index.js';
-import { buildMainSheet } from './sheet.js';
+import { buildMainSheet, buildPreviewSheet } from './sheet.js';
 
 const refuse = (key) => Object.assign(new Error(key), { key });
 
@@ -44,6 +44,14 @@ export class Workspace {
       missingTools: this.#missingTools,
       opening: this.#opening,
       exports: { running: this.#running, rows: rows.map((row) => ({ ...row, name: this.#exportNames.get(row.clip) })) },
+    });
+  }
+
+  previewSheet() {
+    return buildPreviewSheet({
+      recording: this.#recording,
+      recordingId: String(this.#recordingId),
+      clip: this.#clips?.clips().find(({ id }) => id === this.#selected) ?? null,
     });
   }
 

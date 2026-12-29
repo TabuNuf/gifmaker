@@ -152,3 +152,17 @@ test('a chosen width replaces the note that the square is narrow', async () => {
   await act(workspace, { type: 'setWidth', id: 'clip-1', destination: 'x', width: 480 });
   assert.equal(sheet().clips[0].targets[0].narrower, null);
 });
+
+test('the preview gets the recording and the selected clip, or no clip', async () => {
+  const { workspace } = setUp();
+  assert.deepEqual(workspace.previewSheet(), { recording: null, clip: null });
+  await act(workspace, { type: 'open', path: '/a.mp4' });
+  assert.equal(workspace.previewSheet().clip, null);
+  await act(workspace, { type: 'addClip', name: 'Jump', square, start: 2 });
+  assert.deepEqual(workspace.previewSheet(), {
+    recording: { id: '1', width: 1920, height: 1080, framesPerSecond: 60 },
+    clip: { id: 'clip-1', name: 'Jump', square, start: 2, end: 7, loop: { plays: 0, direction: 'forward' }, tooLongToBounce: false },
+  });
+  await act(workspace, { type: 'removeClip', id: 'clip-1' });
+  assert.equal(workspace.previewSheet().clip, null);
+});
