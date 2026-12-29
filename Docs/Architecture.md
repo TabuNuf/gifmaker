@@ -86,13 +86,13 @@ The domain reaches the outside through three interfaces. Each is defined in the 
 ```mermaid
 classDiagram
   class Workspace {
-    +open(path, game)
+    +open(path)
     +apply(intent)
     +startExport()
     +cancelExport()
     +onChange(listener)
     +mainSheet()
-    +previewSheet()
+    +recordingPath(id)
   }
   class Recording {
     +path
@@ -103,10 +103,16 @@ classDiagram
     +hasSound
   }
   class ClipList {
+    +clips()
     +add(name, square, start)
+    +rename(id, name)
+    +move(id, start)
     +trim(id, start, end)
     +reshape(id, square)
+    +duplicate(id)
     +remove(id)
+    +setTargets(id, targets)
+    +include(id, included)
   }
   class Clip {
     +id
@@ -115,17 +121,19 @@ classDiagram
     +start
     +end
     +targets
+    +included
   }
   class SquareLibrary {
     +save(game, name, square)
     +forGame(game)
   }
   class FitSearch {
-    +run(clip, destination, signal)
+    +run(recording, clip, target, signal)
   }
   class ExportRun {
     +start()
     +cancel()
+    +rows()
   }
   class Encoder {
     <<interface>>
