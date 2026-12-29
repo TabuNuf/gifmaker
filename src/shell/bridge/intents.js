@@ -5,6 +5,8 @@ const flag = (value) => typeof value === 'boolean';
 const number = Number.isFinite;
 const square = (value) => value !== null && typeof value === 'object' && Object.keys(value).length === 4
   && ['x', 'y', 'width', 'height'].every((side) => number(value[side]));
+// A value the intent may also go without.
+const optional = (check) => Object.assign((value) => check(value), { optional: true });
 const target = { id, destination: text, format: (value) => value === 'gif' || value === 'mp4' };
 
 const INTENTS = {
@@ -16,7 +18,7 @@ const INTENTS = {
   // Passed on to the workspace.
   open: { path: text },
   openProject: { id },
-  newProject: {},
+  newProject: { id: optional(id) },
   renameProject: { id, name: text },
   removeProject: { id },
   showProjects: {},
@@ -42,8 +44,8 @@ export function readIntent(message) {
   if (message === null || typeof message !== 'object' || !Object.hasOwn(INTENTS, message.type)) return null;
   const { type, ...values } = message;
   const checks = INTENTS[type];
-  const names = Object.keys(checks);
-  if (Object.keys(values).length !== names.length) return null;
-  if (!names.every((name) => Object.hasOwn(values, name) && checks[name](values[name]))) return null;
+  if (!Object.keys(values).every((name) => Object.hasOwn(checks, name))) return null;
+  const fine = ([name, check]) => (Object.hasOwn(values, name) ? check(values[name]) : check.optional === true);
+  if (!Object.entries(checks).every(fine)) return null;
   return { type, ...values };
 }

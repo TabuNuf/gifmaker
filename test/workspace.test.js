@@ -295,3 +295,11 @@ test('an edit made while another project is read is saved first', async () => {
   assert.equal(sheet().recording.name, 'b.mp4');
   assert.equal(JSON.parse(store.files.get('p1')).clips.length, 1);
 });
+
+test('a project from the list gets another one on its recording', async () => {
+  const { workspace, sheet } = setUp();
+  await act(workspace, { type: 'open', path: '/v/a.mp4' }, ticked[0], { type: 'showProjects' }, { type: 'newProject', id: 'p1' });
+  assert.deepEqual([sheet().project.name, sheet().recording.path, sheet().clips], ['a 2', '/v/a.mp4', []]);
+  await workspace.flush();
+  assert.deepEqual(sheet().projects.map(({ name }) => name), ['a 2', 'a']);
+});

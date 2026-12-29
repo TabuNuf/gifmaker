@@ -32,6 +32,15 @@ export function createVideo({ onTime }) {
       element.src = next;
       report();
     },
+    // Stops playing and lets the recording go.
+    unload() {
+      if (!url) return;
+      url = '';
+      wanted = null;
+      element.pause();
+      element.removeAttribute('src');
+      element.load();
+    },
     seek(to) {
       wanted = Math.min(Math.max(to, 0), seconds);
       if (!element.seeking) element.currentTime = wanted;

@@ -1,5 +1,5 @@
 // Shows every control in each of its variants and states, in both themes.
-import { button, iconButton, menu, select, slider, statusChip, textField, tickBox } from '../components/index.js';
+import { button, confirm, iconButton, menu, select, slider, statusChip, textField, tickBox } from '../components/index.js';
 import { words } from '../words.js';
 
 const say = words.gallery;
@@ -51,6 +51,7 @@ const specimens = {
     const make = () => menu({ label: say.more, items: [{ label: say.rename, onSelect() {} }, { label: say.delete, onSelect() {} }] });
     return [make(), make()];
   },
+  confirm: () => [confirm({ message: say.question, yes: say.delete, no: say.cancel, open: true })],
   statusChip: () => [
     statusChip({ text: say.waiting }),
     statusChip({ text: say.tooLong, kind: 'warning' }),

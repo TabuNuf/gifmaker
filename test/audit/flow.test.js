@@ -41,7 +41,7 @@ test('one recording becomes a GIF and MP4s, with and without sound, inside their
   const { page, stop, log } = await startApp(home);
   t.after(stop);
 
-  await page.until("document.querySelector('.empty')?.offsetParent");
+  await page.until("document.querySelector('.projects')?.offsetParent");
   await writeFile(join(home, 'notes.txt'), 'x');
   await page.drop(join(home, 'notes.txt'));
   await page.until("document.querySelector('.notes').textContent.includes('not an MP4')");

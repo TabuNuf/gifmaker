@@ -12,14 +12,18 @@ import { createTimeline } from './timeline.js';
 import { createTransport } from './transport.js';
 import { createVideo } from './video.js';
 
+let sheet = null;
+// Set while another project is drawn: what a field still holds belongs to the one that left.
+let switching = false;
+
 function send(intent, file) {
+  if (switching) return;
   // The preview takes over the watching, so this one stops.
   if (intent.type === 'openPreview') video.pause();
   window.gifmaker.send(intent, file);
 }
-let sheet = null;
 
-const layout = createLayout({ onOpen: () => send({ type: 'chooseRecording' }) });
+const layout = createLayout({ send });
 const video = createVideo({
   onTime(time) {
     transport.show(time);
@@ -39,6 +43,7 @@ layout.side.append(clipPanel.element, exportList.element);
 layout.actions.append(button({ label: words.square.add, onClick: () => squares.startDrawing() }), ...exportButtons.elements);
 
 listenKeys({
+  active: () => Boolean(sheet?.recording),
   toggle: () => video.toggle(),
   step(direction, big) {
     if (!sheet?.recording) return;
@@ -60,17 +65,28 @@ document.addEventListener('drop', (event) => {
   if (file) send({ type: 'open' }, file);
 });
 
-window.gifmaker.listen((next) => {
-  sheet = next;
+function draw() {
   layout.show(sheet);
   squares.update(sheet);
   const { recording } = sheet;
-  if (!recording) return;
+  if (!recording) return video.unload();
   video.load(`recording://open/${recording.id}`, recording.seconds);
   transport.show(video.time(), recording.seconds);
   timeline.update(sheet);
   clipPanel.update(sheet);
   exportList.update(sheet);
   exportButtons.update(sheet);
+  return undefined;
+}
+
+window.gifmaker.listen((next) => {
+  switching = sheet !== null && next.recording?.id !== sheet.recording?.id;
+  if (switching) document.activeElement?.blur();
+  sheet = next;
+  try {
+    draw();
+  } finally {
+    switching = false;
+  }
 });
 send({ type: 'ready' });

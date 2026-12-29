@@ -88,7 +88,7 @@ export class Workspace {
     switch (intent.type) {
       case 'open': return this.open(intent.path);
       case 'openProject': return this.#openProject(intent.id);
-      case 'newProject': return this.#newProject();
+      case 'newProject': return this.#newProject(intent.id);
       case 'showProjects': return this.#showProjects();
       case 'renameProject': return this.#renameProject(intent);
       case 'removeProject': return this.#removeProject(intent.id);
@@ -153,21 +153,18 @@ export class Workspace {
   }
 
   async #openProject(id) {
-    return this.#switchTo(async () => {
-      const load = async () => {
-        const project = await this.#library.open(id);
-        if (!project) throw refuse('project.unreadable');
-        return project;
-      };
-      return { recording: await probeSaved(this.#encoder, await load()), project: load };
-    });
+    return this.#switchTo(async () => ({
+      recording: await probeSaved(this.#encoder, await this.#load(id)),
+      project: () => this.#load(id),
+    }));
   }
 
-  // Another project on the open recording.
-  async #newProject() {
-    const source = this.#open;
-    if (!source) return undefined;
+  // Another project on the recording of the one named, or else of the open one.
+  async #newProject(id) {
+    const open = this.#open;
+    if (!id && !open) return undefined;
     return this.#switchTo(async () => {
+      const source = id ? await this.#load(id) : open;
       const recording = await probeSaved(this.#encoder, source);
       return { recording, project: () => this.#library.create(recording) };
     });
@@ -206,6 +203,12 @@ export class Workspace {
     await this.#library.remove(id).catch(() => { this.#notice = { key: 'project.notRemoved' }; });
     await this.#refresh();
     return this.#changed();
+  }
+
+  async #load(id) {
+    const project = await this.#library.open(id);
+    if (!project) throw refuse('project.unreadable');
+    return project;
   }
 
   // Every way into and out of a project goes through here. The last one asked for wins, and the

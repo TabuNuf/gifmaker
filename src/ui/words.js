@@ -8,6 +8,20 @@ export const words = Object.freeze({
     pause: 'Pause',
     time: 'Time in the recording',
   }),
+  projects: Object.freeze({
+    title: 'Projects',
+    open: 'Open recording',
+    name: 'Project name',
+    newHere: 'New project',
+    newFrom: 'New project from this recording',
+    actions: 'Project actions',
+    rename: 'Rename',
+    delete: 'Delete',
+    cancel: 'Cancel',
+    question: (name) => `Delete ${name}? Its clips are gone for good. The recording and exported files stay.`,
+    clips: (count) => (count === 1 ? '1 clip' : `${count} clips`),
+    changed: (time) => new Date(time).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+  }),
   square: Object.freeze({
     name: 'Clip name',
     fallback: (number) => `Clip ${number}`,
@@ -149,5 +163,7 @@ export const words = Object.freeze({
     tooLong: 'Too long',
     failed: 'Failed',
     done: 'Done',
+    question: 'Delete Boss fight?',
+    cancel: 'Cancel',
   }),
 });

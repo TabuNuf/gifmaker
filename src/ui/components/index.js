@@ -7,3 +7,4 @@ export { select } from './select.js';
 export { slider } from './slider.js';
 export { menu } from './menu.js';
 export { statusChip } from './statusChip.js';
+export { confirm } from './confirm.js';
