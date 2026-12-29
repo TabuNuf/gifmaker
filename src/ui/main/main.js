@@ -1,14 +1,47 @@
-// Shows the open recording. The real screen comes with the interface tasks.
-const video = document.body.appendChild(document.createElement('video'));
-video.controls = true;
+// Builds the main window from its parts and passes each sheet on to them.
+import { createLayout } from './layout.js';
+import { listenKeys } from './keys.js';
+import { stepTime } from './time.js';
+import { createTransport } from './transport.js';
+import { createVideo } from './video.js';
+
+const send = (intent, file) => window.gifmaker.send(intent, file);
+let sheet = null;
+
+const layout = createLayout({ onOpen: () => send({ type: 'chooseRecording' }) });
+const video = createVideo({ onTime: (time) => transport.show(time) });
+const transport = createTransport(video);
+layout.video.append(video.element);
+layout.app.append(transport.element);
+
+listenKeys({
+  toggle: () => video.toggle(),
+  step(direction, big) {
+    if (!sheet?.recording) return;
+    video.pause();
+    const frames = direction * (big ? Math.round(sheet.recording.framesPerSecond) : 1);
+    video.seek(stepTime(video.time(), sheet.recording, frames));
+  },
+  // I and O set where the selected clip starts or ends.
+  mark(edge) {
+    const clip = sheet?.clips.find(({ id }) => id === sheet.selected);
+    if (clip) send({ type: 'trimClip', id: clip.id, start: clip.start, end: clip.end, [edge]: video.time() });
+  },
+});
+
 document.addEventListener('dragover', (event) => event.preventDefault());
 document.addEventListener('drop', (event) => {
   event.preventDefault();
   const [file] = event.dataTransfer.files;
-  if (file) window.gifmaker.send({ type: 'open' }, file);
+  if (file) send({ type: 'open' }, file);
 });
-window.gifmaker.listen(({ recording }) => {
-  const url = recording ? `recording://open/${recording.id}` : '';
-  if (video.src !== url) video.src = url;
+
+window.gifmaker.listen((next) => {
+  sheet = next;
+  layout.show(sheet);
+  const { recording } = sheet;
+  if (!recording) return;
+  video.load(`recording://open/${recording.id}`, recording.seconds);
+  transport.show(video.time(), recording.seconds);
 });
-window.gifmaker.send({ type: 'ready' });
+send({ type: 'ready' });

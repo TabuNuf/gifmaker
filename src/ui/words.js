@@ -1,5 +1,20 @@
 // Every word the pages show. Plain and short: what happened and what to do.
 export const words = Object.freeze({
+  main: Object.freeze({
+    open: 'Open',
+    drop: 'Drop an MP4 recording here, or choose one.',
+    reading: 'Reading the recording...',
+    play: 'Play',
+    pause: 'Pause',
+    time: 'Time in the recording',
+  }),
+  notices: Object.freeze({
+    'recording.notMp4': 'That file is not an MP4. Choose an MP4 recording.',
+    'recording.noVideo': 'That file has no picture. Choose a recording with video.',
+    'recording.unreadable': 'That file could not be read. Check that it plays, then open it again.',
+    'recording.exporting': 'An export is running. Wait for it or cancel it, then open the recording.',
+  }),
+  missing: (names, formulae) => `Not found: ${names.join(', ')}. Install with: brew install ${formulae.join(' ')}`,
   gallery: Object.freeze({
     title: 'Controls',
     light: 'Light',

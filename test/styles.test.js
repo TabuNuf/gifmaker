@@ -26,7 +26,8 @@ test('other sheets use roles, and every role they name exists', () => {
   for (const name of sheets) {
     for (const [, token] of read(name).matchAll(/var\((--[\w-]+)/g)) {
       assert.ok(!palette.has(token), `${name} uses the palette colour ${token}`);
-      assert.ok(declared.some((each) => each.name === token), `${name}: ${token} is not defined`);
+      const own = read(name).includes(`${token}:`);
+      assert.ok(own || declared.some((each) => each.name === token), `${name}: ${token} is not defined`);
     }
   }
 });
