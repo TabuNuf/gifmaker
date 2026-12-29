@@ -467,3 +467,18 @@ test('without ffmpeg or gifski nothing is made in the background', async (t) => 
     t.mock.timers.reset();
   }
 });
+
+test('a cover of the wrong shape warns and fails alone, and the right shape makes it', async () => {
+  const { workspace, placed, sheet } = setUp();
+  const tick = (destination) => ({ type: 'setTarget', id: 'clip-1', destination, format: 'gif', on: true });
+  await act(workspace, { type: 'open', path: '/a.mp4' }, { type: 'addClip', name: 'A', square, start: 0 },
+    tick('itch-cover'), tick('anywhere'));
+  assert.deepEqual(sheet().clips[0].targets.map(({ problems }) => problems), [['wrongShape'], []]);
+  await act(workspace, { type: 'startExport' });
+  assert.deepEqual(sheet().exports.rows.map(({ state, reason }) => [state, reason]), [['failed', 'wrongShape'], ['done', null]]);
+  assert.deepEqual(placed, ['a/A-anywhere.gif']);
+  await act(workspace, { type: 'setShape', id: 'clip-1', shape: 'itch-cover' });
+  assert.equal(sheet().clips[0].shape, 'itch-cover');
+  assert.deepEqual(sheet().clips[0].targets.map(({ problems }) => problems), [[], []]);
+  assert.deepEqual(sheet().clips[0].targets[0].size, { width: 630, height: 500 });
+});

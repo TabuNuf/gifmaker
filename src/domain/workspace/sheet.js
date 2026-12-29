@@ -22,6 +22,7 @@ function problems(clip, target, recording) {
     width: size.width * share,
     height: size.height * share,
     framesPerSecond,
+    crop,
   });
   return tooLongToBounce(clip) ? [...broken, 'tooLongToBounce'] : broken;
 }
@@ -67,7 +68,7 @@ const resultRows = (clip, resultOf) => (clip?.targets ?? []).map((target) => {
   return { id, destination, format, state, bytes, limit, step };
 });
 
-const PANEL = destinations.map(({ id, formats, firstFormat, width, bytes }) => ({ id, formats, firstFormat, width, bytes }));
+const PANEL = destinations.map(({ id, formats, firstFormat, width, bytes, offers }) => ({ id, formats, firstFormat, width, bytes, offers }));
 
 export function buildMainSheet({ recording, recordingId, clips, selected, notice, missingTools, opening, exports, projects, project, resultOf }) {
   return structuredClone({

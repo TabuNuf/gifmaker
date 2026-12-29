@@ -8,7 +8,7 @@
 //   { mode: 'quality', framesPerSecond } or { mode: 'size', videoBitrate, framesPerSecond }, in bits per second.
 import { toPixels } from '../geometry/index.js';
 import { playedSeconds } from '../clips/index.js';
-import { checkAgainst, findDestination, outputSize } from '../destinations/index.js';
+import { checkAgainst, findDestination, fitsShape, outputSize } from '../destinations/index.js';
 import { ladder } from './ladder.js';
 
 export { ladder };
@@ -35,11 +35,13 @@ export class FitSearch {
   // Resolves to { fits: true, file, bytes, settings } or { fits: false, bytes, limit },
   // where bytes is the smallest size reached, null when nothing was encoded. A GIF that fits also
   // has the `step` of the ladder it was made at. A quality chosen by hand is one encode at its step,
-  // and over the limit it still has its `file` and `step`.
+  // and over the limit it still has its `file` and `step`. A square of a shape the site does not take
+  // is not encoded, and the `reason` says so.
   async run({ recording, clip, target, signal }) {
     const row = findDestination(target.destination);
     const crop = toPixels(clip.square, recording);
     const limit = row.bytes[target.format];
+    if (!fitsShape(row, crop)) return { fits: false, bytes: null, limit, reason: 'wrongShape' };
     const { start, end, loop } = clip;
     const job = { recording, crop, start, end, format: target.format, loop };
     // Limits and bitrates count what is played, which the cut itself does not.

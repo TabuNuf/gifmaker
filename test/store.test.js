@@ -8,7 +8,7 @@ import { counters } from './support/memoryStore.js';
 import { scratchFolder } from './support/scratch.js';
 
 const recording = { path: '/v/a.mp4', width: 640, height: 360, seconds: 9, framesPerSecond: 30, hasSound: false };
-const clip = { id: 'clip-1', name: 'Jump', square: { x: 0, y: 0, width: 1, height: 1 }, start: 1, end: 4, targets: [], loop: { plays: 0, direction: 'forward' }, included: true };
+const clip = { id: 'clip-1', name: 'Jump', square: { x: 0, y: 0, width: 1, height: 1 }, shape: null, start: 1, end: 4, targets: [], loop: { plays: 0, direction: 'forward' }, included: true };
 
 async function setUp(t) {
   const data = await scratchFolder(t);

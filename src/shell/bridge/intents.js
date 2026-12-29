@@ -7,6 +7,7 @@ const square = (value) => value !== null && typeof value === 'object' && Object.
   && ['x', 'y', 'width', 'height'].every((side) => number(value[side]));
 // A value the intent may also go without.
 const optional = (check) => Object.assign((value) => check(value), { optional: true });
+const shape = (value) => value === null || ['landscape', 'square', 'portrait', 'vertical', 'itch-cover'].includes(value);
 const target = { id, destination: text, format: (value) => value === 'gif' || value === 'mp4' };
 
 const INTENTS = {
@@ -24,7 +25,8 @@ const INTENTS = {
   removeProject: { id },
   showProjects: {},
   selectClip: { id },
-  addClip: { name: text, square, start: number },
+  addClip: { name: text, square, start: number, shape: optional(shape) },
+  setShape: { id, shape },
   renameClip: { id, name: text },
   moveClip: { id, start: number },
   trimClip: { id, start: number, end: number },

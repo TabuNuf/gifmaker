@@ -14,6 +14,8 @@ export const stepOptions = (ladder) => [
 export function sizeLine({ destination: id, format, result }, { destination, ladder }) {
   if (!result) return null;
   const { state, bytes, limit, step, reason } = result;
+  // The row's own warning already says it.
+  if (reason === 'wrongShape') return null;
   if (state === 'waiting' || state === 'working') return { text: words.sizes.working, warning: false };
   if (state === 'failed') return { text: words.reasons[reason] ?? words.reasons['export.failed'], warning: true };
   if (state === 'done') {

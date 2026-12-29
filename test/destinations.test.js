@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkAgainst, destinations, findDestination, outputSize } from '../src/domain/destinations/index.js';
+import { checkAgainst, destinations, findDestination, fitsShape, outputSize } from '../src/domain/destinations/index.js';
 
 // id, width, MB per format, first format, sound starts on
 const EXPECTED = [
   ['steam-store', 1170, { gif: 5, mp4: 5 }, 'gif', false],
   ['steam-event', 800, { gif: 5 }, 'gif', false],
+  ['itch-cover', 630, { gif: 3 }, 'gif', false],
   ['itch-page', 960, { gif: 3 }, 'gif', false],
   ['x', 1280, { gif: 15, mp4: 50 }, 'gif', true],
   ['bluesky', 1280, { mp4: 20, gif: 20 }, 'mp4', true],
@@ -72,4 +73,25 @@ test('Mastodon limits one frame, Instagram the length and frame rate', () => {
   assert.deepEqual(checkAgainst('instagram', 'mp4', { ...clip, seconds: 3, framesPerSecond: 23 }), []);
   assert.deepEqual(checkAgainst('instagram', 'mp4', { ...clip, seconds: 2.9, framesPerSecond: 20 }), ['tooShort', 'tooSlow']);
   assert.deepEqual(checkAgainst('steam-store', 'gif', { ...clip, seconds: 12.5 }), ['tooLong']);
+});
+
+test('the shapes each site offers are those of the design table', () => {
+  assert.deepEqual(Object.fromEntries(destinations.filter((row) => row.offers.length).map((row) => [row.id, row.offers])), {
+    'steam-store': ['landscape'], 'steam-event': ['landscape'], 'itch-cover': ['itch-cover'], bluesky: ['landscape'],
+    mastodon: ['landscape'], instagram: ['vertical'], facebook: ['portrait'],
+  });
+});
+
+test('the itch.io cover is exactly 630 by 500, scaled as a whole, from a square within 1% of its shape', () => {
+  const size = (width, height, chosen) => outputSize('itch-cover', 'gif', { width, height }, chosen);
+  assert.deepEqual(size(1360, 1080), { width: 630, height: 500 });
+  assert.deepEqual(size(630, 500), { width: 630, height: 500 });
+  assert.deepEqual(size(1360, 1080, 315), { width: 314, height: 250 });
+  assert.deepEqual(size(504, 400), { width: 504, height: 400 });
+  assert.deepEqual(size(1920, 1080), { width: 630, height: 354 });
+  for (const [width, height, broken] of [[1360, 1080, []], [636, 500, []], [638, 500, ['wrongShape']], [1920, 1080, ['wrongShape']]]) {
+    const facts = { seconds: 3, width: 630, height: 500, framesPerSecond: 25, crop: { width, height } };
+    assert.deepEqual(checkAgainst('itch-cover', 'gif', facts), broken, `${width} by ${height}`);
+  }
+  assert.equal(fitsShape('x', { width: 10, height: 1000 }), true);
 });

@@ -178,8 +178,10 @@ export class Results {
     let settled;
     try {
       const result = await this.#fitSearch.run({ recording: this.#recording, clip, target, signal });
+      const missed = result.reason ? 'failed' : 'doesNotFit';
       settled = {
-        state: result.fits ? 'done' : 'doesNotFit',
+        state: result.fits ? 'done' : missed,
+        reason: result.reason ?? null,
         bytes: result.bytes,
         step: result.step ?? null,
         file: result.file ?? null,

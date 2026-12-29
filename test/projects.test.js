@@ -104,3 +104,18 @@ test('a moved recording is pointed to in every project made of it, and their dat
   assert.deepEqual(after.map(({ recording: { path } }) => path), ['/v/other.mp4', '/w/Boss fight.mp4', '/w/Boss fight.mp4']);
   assert.deepEqual([(await library.open(first.id)).name, (await library.open(other.id)).name], ['Boss fight', 'other']);
 });
+
+test('a project saved before clips had a shape opens as it was', async () => {
+  const { store, library } = setUp();
+  const saved = {
+    version: 1, id: 'old', name: 'Boss fight', recording, changed: 5, exports: [],
+    clips: [{
+      id: 'clip-1', name: 'Jump', square: { x: 0.1, y: 0.2, width: 0.3, height: 0.4 }, start: 2, end: 7,
+      targets: [{ destination: 'x', format: 'gif', sound: false, width: null, quality: null }],
+      loop: { plays: 0, direction: 'forward' }, included: true,
+    }],
+  };
+  store.files.set(saved.id, JSON.stringify(saved));
+  const opened = await library.open('old');
+  assert.deepEqual(opened.clips, [{ ...saved.clips[0], shape: null }]);
+});

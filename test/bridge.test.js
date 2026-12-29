@@ -123,3 +123,13 @@ test('a moved recording is chosen in the file picker, and a page cannot name it 
   await none.bridge.receive({ type: 'findRecording', id: 'a' });
   assert.deepEqual(none.seen.applied, []);
 });
+
+test('a shape is one of the ready-made ones, or null to unlock', async () => {
+  const { bridge } = setUp();
+  const intent = { type: 'setShape', id: 'a' };
+  for (const shape of ['vertical', 'itch-cover', null]) assert.equal(await bridge.receive({ ...intent, shape }), true);
+  for (const shape of ['oval', 4, undefined]) assert.equal(await bridge.receive({ ...intent, shape }), false);
+  const add = { type: 'addClip', name: 'A', square: { x: 0, y: 0, width: 1, height: 1 }, start: 0 };
+  assert.equal(await bridge.receive({ ...add, shape: 'square' }), true);
+  assert.equal(await bridge.receive({ ...add, shape: 'oval' }), false);
+});

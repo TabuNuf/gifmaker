@@ -78,6 +78,7 @@ export class ExportRun {
       if (tooLongToBounce(clip)) return { state: 'failed', reason: 'loop.tooLong' };
       const result = await this.#fitSearch.run({ recording: this.#recording, clip, target, signal });
       signal.throwIfAborted();
+      if (result.reason) return { state: 'failed', reason: result.reason };
       if (!result.fits) return { state: 'doesNotFit', bytes: result.bytes };
       const name = fileName(clip.name, target.destination, target.format);
       const path = await this.#output.place(result.file, this.#folder, name);

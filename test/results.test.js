@@ -305,3 +305,14 @@ test('a listener that throws stops nothing and no rejection escapes', async (t) 
   assert.equal(made, 2);
   assert.equal(results.of(a, a.targets[1]).state, 'done');
 });
+
+test('a cover of the wrong shape is not made, and the next file still is', async (t) => {
+  const { calls, want, pass, finishAll, results } = setUp(t);
+  const a = clip('a', [one('itch-cover'), one('anywhere')]);
+  want([a]);
+  await pass();
+  await finishAll();
+  assert.equal(calls.length, 1);
+  assert.deepEqual([results.of(a, a.targets[0]).state, results.of(a, a.targets[0]).reason], ['failed', 'wrongShape']);
+  assert.equal(results.of(a, a.targets[1]).state, 'done');
+});

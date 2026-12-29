@@ -1,5 +1,5 @@
 // The clips of one recording. Commands that would break a rule are clamped, and callers only get copies.
-import { keepInside, toPixels } from '../geometry/index.js';
+import { fitWithin, keepInside, shapeOf, toPixels } from '../geometry/index.js';
 import { destinations, findDestination, outputSize } from '../destinations/index.js';
 
 export const NEW_SECONDS = 5;
@@ -54,12 +54,14 @@ export class ClipList {
     return this.#clips.map(copy);
   }
 
-  add(name, square, start) {
+  add(name, square, start, shape = null) {
+    if (shape !== null && !shapeOf(shape)) throw fail('clips.shape');
     const from = clamp(time(start), 0, this.#latestStart());
     const clip = {
       id: this.#nextId(),
       name,
-      square: keepInside(square, this.#recording),
+      square: this.#fitted(square, shape),
+      shape,
       start: from,
       end: Math.min(from + NEW_SECONDS, this.#recording.seconds),
       targets: [],
@@ -110,7 +112,15 @@ export class ClipList {
   }
 
   reshape(id, square) {
-    return this.#change(id, () => ({ square: keepInside(square, this.#recording) }));
+    return this.#change(id, (clip) => ({ square: this.#fitted(square, clip.shape) }));
+  }
+
+  // Locks the square to a shape, the largest one inside what it covers now. Null unlocks it.
+  setShape(id, shape) {
+    return this.#change(id, (clip) => {
+      if (shape !== null && !shapeOf(shape)) throw fail('clips.shape');
+      return { shape, square: this.#fitted(clip.square, shape) };
+    });
   }
 
   duplicate(id) {
@@ -173,14 +183,16 @@ export class ClipList {
     return this.#change(id, () => ({ included: Boolean(included) }));
   }
 
-  #saved({ id, name, square, start, end, included }) {
+  #saved({ id, name, square, shape, start, end, included }) {
     if (typeof name !== 'string' || name === '') throw fail('clips.name');
     if (!['x', 'y', 'width', 'height'].every((side) => Number.isFinite(square?.[side]))) throw fail('clips.square');
     const from = clamp(time(start), 0, this.#latestStart());
+    const locked = shapeOf(shape)?.id ?? null;
     return {
       id,
       name,
-      square: keepInside(square, this.#recording),
+      square: this.#fitted(square, locked),
+      shape: locked,
       start: from,
       end: clamp(time(end), Math.min(from + MIN_SECONDS, this.#recording.seconds), this.#recording.seconds),
       targets: [],
@@ -195,6 +207,10 @@ export class ClipList {
     const kept = Number.isFinite(width) ? Math.max(2 * Math.round(width / 2), MIN_WIDTH) : null;
     const tick = typeof sound === 'boolean' ? sound : undefined;
     this.setTargets(id, [...this.#find(id).targets, { destination, format, sound: tick, width: kept, quality }]);
+  }
+
+  #fitted(square, shape) {
+    return shape === null ? keepInside(square, this.#recording) : fitWithin(square, shapeOf(shape), this.#recording);
   }
 
   #latestStart() {

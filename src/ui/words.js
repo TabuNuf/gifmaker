@@ -73,6 +73,7 @@ export const words = Object.freeze({
   destinations: Object.freeze({
     'steam-store': 'Steam store page',
     'steam-event': 'Steam event',
+    'itch-cover': 'itch.io cover',
     'itch-page': 'itch.io page',
     x: 'X',
     bluesky: 'Bluesky',
@@ -89,6 +90,7 @@ export const words = Object.freeze({
     tooManyPixels: 'Too many pixels',
     tooSlow: 'Frame rate too low',
     tooLongToBounce: 'Too long to turn back',
+    wrongShape: 'Wrong shape',
   }),
   problems: Object.freeze({
     tooLong: 'The clip is longer than the site takes. Shorten it.',
@@ -97,6 +99,7 @@ export const words = Object.freeze({
     tooManyPixels: 'The GIF would have more pixels than the site takes. Shorten the clip or use MP4.',
     tooSlow: 'The recording has fewer frames per second than the site takes. Record at a higher rate.',
     tooLongToBounce: 'Back and forth takes clips up to 15 seconds. Shorten the clip or play it forward.',
+    wrongShape: 'This site takes one shape only. Choose it in the Shape list.',
   }),
   formats: Object.freeze({ gif: 'GIF', mp4: 'MP4' }),
   panel: Object.freeze({
@@ -162,6 +165,7 @@ export const words = Object.freeze({
     'tool.missing': 'A video tool is missing. Install it, then restart GifMaker.',
     'recording.gone': 'The recording is no longer there. Put it back or open it again.',
     'loop.tooLong': 'Back and forth takes clips up to 15 seconds. Shorten the clip or play it forward.',
+    wrongShape: 'The square has the wrong shape for this site. Choose its shape in the Shape list.',
     'export.failed': 'The file could not be saved. Check the Downloads folder, then export again.',
   }),
   notices: Object.freeze({

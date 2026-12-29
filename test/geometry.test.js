@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  HANDLES, keepInside, move, resize, squareFromPoints, toPixels,
+  HANDLES, fitWithin, keepInside, largestInside, move, resize, shapeOf, shapes, squareFromPoints, toPixels,
 } from '../src/domain/geometry/index.js';
 
 const picture = { width: 1280, height: 640 };
@@ -102,4 +102,57 @@ test('pixels are even and inside the picture', () => {
 
 test('a picture under 64 pixels allows only all of it', () => {
   near(keepInside(rect(0.5, 0.5, 0.1, 0.1), { width: 50, height: 40 }), rect(0, 0, 1, 1));
+});
+
+const full = { width: 1920, height: 1080 };
+const ratioOf = (square, of) => (square.width * of.width) / (square.height * of.height);
+const inside = (square) => square.x >= -1e-9 && square.y >= -1e-9 && square.x + square.width <= 1 + 1e-9 && square.y + square.height <= 1 + 1e-9;
+
+test('the largest square of each shape lies in the middle, or around another square', () => {
+  assert.deepEqual(shapes.map(({ id }) => id), ['landscape', 'square', 'portrait', 'vertical', 'itch-cover']);
+  assert.ok(Object.isFrozen(shapes) && shapes.every(Object.isFrozen));
+  assert.equal(shapeOf('oval'), null);
+  const tall = largestInside(shapeOf('vertical'), full);
+  assert.deepEqual(toPixels(tall, full), rect(656, 0, 608, 1080));
+  near(largestInside(shapeOf('square'), full, rect(0, 0, 0.1, 0.1)), rect(0, 0, 1080 / 1920, 1));
+  assert.deepEqual(toPixels(largestInside(shapeOf('itch-cover'), full), full), rect(280, 0, 1360, 1080));
+  assert.deepEqual(toPixels(largestInside(shapeOf('landscape'), { width: 1080, height: 1920 }), { width: 1080, height: 1920 }),
+    rect(0, 656, 1080, 608));
+});
+
+test('a locked square keeps its shape inside the picture at every handle', () => {
+  for (const size of [full, { width: 360, height: 640 }, { width: 120, height: 200 }]) {
+    for (const shape of shapes) {
+      const ratio = shape.width / shape.height;
+      const start = fitWithin(rect(0.3, 0.3, 0.4, 0.4), shape, size);
+      for (const handle of HANDLES) {
+        for (const delta of [-9, -0.05, 0.05, 9]) {
+          const made = resize(start, handle, delta, delta, size, shape);
+          const where = `${shape.id} ${handle} ${delta} on ${size.width}: ${JSON.stringify(made)}`;
+          assert.ok(Math.abs(ratioOf(made, size) - ratio) < 1e-6 && inside(made), where);
+          assert.ok(Math.min(made.width * size.width, made.height * size.height) >= 64 - 1e-6, where);
+        }
+      }
+    }
+  }
+});
+
+test('a corner keeps the opposite one, and a side handle grows the other axis around its middle', () => {
+  const shape = shapeOf('square');
+  const start = rect(0.25, 0.25, 0.25, 0.25 * (1920 / 1080));
+  const corner = resize(start, 'nw', -0.05, 0, full, shape);
+  near({ x: corner.x + corner.width, y: corner.y + corner.height, width: 0, height: 0 },
+    { x: 0.5, y: start.y + start.height, width: 0, height: 0 });
+  near({ ...corner, x: 0, y: 0 }, rect(0, 0, 0.3, 0.3 * (1920 / 1080)));
+  const side = resize(start, 'e', 0.05, 0, full, shape);
+  assert.equal(side.x, 0.25);
+  assert.ok(Math.abs(side.y + side.height / 2 - (start.y + start.height / 2)) < 1e-9 && side.height > start.height);
+});
+
+test('a square that has the shape is left as it is, and a picture too small keeps the shape', () => {
+  const made = largestInside(shapeOf('vertical'), full);
+  assert.deepEqual(fitWithin(made, shapeOf('vertical'), full), made);
+  const small = { width: 100, height: 200 };
+  const wide = fitWithin(rect(0, 0, 1, 1), shapeOf('landscape'), small);
+  near(wide, rect(0, (1 - 56.25 / 200) / 2, 1, 56.25 / 200));
 });

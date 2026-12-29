@@ -176,3 +176,15 @@ test('an abort stops the search', async () => {
   await assert.rejects(search.run({ recording, clip, target: mp4, signal: controller.signal }), { name: 'AbortError' });
   assert.equal(jobs.length, 1);
 });
+
+test('a cover from a square of the wrong shape is not made', async () => {
+  const cover = { destination: 'itch-cover', format: 'gif', sound: false };
+  const wrong = fake(() => 1);
+  assert.deepEqual(await wrong.search.run({ recording, clip, target: cover }),
+    { fits: false, bytes: null, limit: 3_000_000, reason: 'wrongShape' });
+  assert.deepEqual(wrong.jobs, []);
+  const right = fake(() => 1);
+  const square = { x: 0, y: 0, width: 1360 / 1920, height: 1 };
+  assert.equal((await right.search.run({ recording, clip: { ...clip, square }, target: cover })).fits, true);
+  assert.deepEqual(right.jobs[0].size, { width: 630, height: 500 });
+});

@@ -186,3 +186,38 @@ test('a broken saved clip is left out alone, and a broken target or loop leaves 
   assert.deepEqual(kept.targets, [{ destination: 'x', format: 'gif', sound: false, width: null, quality: null }]);
   assert.equal(again.add('next', square, 0).id, 'clip-10');
 });
+
+const pixelRatio = ({ square }) => (square.width * recording.width) / (square.height * recording.height);
+
+test('a clip locks to a shape and stays locked through reshape, duplicate and restore', () => {
+  const [list, id] = listWithOne();
+  assert.equal(list.clips()[0].shape, null);
+  const locked = list.setShape(id, 'vertical');
+  assert.equal(locked.shape, 'vertical');
+  assert.ok(Math.abs(pixelRatio(locked) - 9 / 16) < 1e-9);
+  assert.ok(locked.square.height <= 0.5 + 1e-9);
+  assert.ok(Math.abs(pixelRatio(list.reshape(id, { x: 0.9, y: 0.9, width: 0.5, height: 0.5 })) - 9 / 16) < 1e-9);
+  const moved = list.clips()[0].square;
+  assert.ok(moved.x + moved.width <= 1 + 1e-9 && moved.y + moved.height <= 1 + 1e-9);
+  assert.equal(list.duplicate(id).shape, 'vertical');
+  const again = new ClipList(recording);
+  again.restore(list.clips());
+  assert.deepEqual(again.clips(), list.clips());
+  assert.deepEqual(list.setShape(id, null).square, moved);
+  assert.throws(() => list.setShape(id, 'oval'), { key: 'clips.shape' });
+  assert.throws(() => list.add('a', square, 0, 'oval'), { key: 'clips.shape' });
+});
+
+test('a new clip can come locked, a small square grows to 64 pixels, and a bad saved shape is dropped', () => {
+  const list = new ClipList(recording);
+  assert.ok(Math.abs(pixelRatio(list.add('a', square, 0, 'landscape')) - 16 / 9) < 1e-9);
+  const tiny = list.add('b', { x: 0, y: 0, width: 0.001, height: 0.001 }, 0);
+  const grown = list.setShape(tiny.id, 'vertical').square;
+  assert.ok(Math.abs(grown.width * 1920 - 64) < 1e-9 && Math.abs(grown.height * 1080 - 64 * 16 / 9) < 1e-9);
+  // As a project of an earlier version saved it, without a shape.
+  const { shape, ...old } = list.clips()[0];
+  const restored = new ClipList(recording);
+  restored.restore([old, { ...old, id: 'clip-7', shape: 'oval' }]);
+  assert.deepEqual(restored.clips().map((clip) => clip.shape), [null, null]);
+  assert.deepEqual(restored.clips()[0].square, old.square);
+});

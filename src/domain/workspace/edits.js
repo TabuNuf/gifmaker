@@ -25,13 +25,14 @@ export function applyEdit(clips, selected, intent) {
   const { id } = intent;
   switch (intent.type) {
     case 'selectClip': return find(clips, id) ? id : selected;
-    case 'addClip': return clips.add(intent.name, intent.square, intent.start).id;
+    case 'addClip': return clips.add(intent.name, intent.square, intent.start, intent.shape ?? null).id;
     case 'duplicateClip': return clips.duplicate(id).id;
     case 'removeClip': return remove(clips, selected, id);
     case 'renameClip': clips.rename(id, intent.name); break;
     case 'moveClip': clips.move(id, intent.start); break;
     case 'trimClip': clips.trim(id, intent.start, intent.end); break;
     case 'reshapeClip': clips.reshape(id, intent.square); break;
+    case 'setShape': clips.setShape(id, intent.shape); break;
     case 'includeClip': clips.include(id, intent.included); break;
     case 'setTarget': setTarget(clips, intent); break;
     case 'setSound': setSound(clips, intent); break;
