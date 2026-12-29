@@ -1,5 +1,7 @@
 // Builds the main window from its parts and passes each sheet on to them.
 import { createClipPanel } from './clipPanel.js';
+import { button } from '../components/index.js';
+import { words } from '../words.js';
 import { createExportButtons } from './exportButtons.js';
 import { createExportList } from './exportList.js';
 import { createLayout } from './layout.js';
@@ -30,7 +32,7 @@ const clipPanel = createClipPanel({ send });
 const exportList = createExportList({ send });
 const exportButtons = createExportButtons({ send });
 layout.side.append(clipPanel.element, exportList.element);
-layout.actions.append(...exportButtons.elements);
+layout.actions.append(button({ label: words.square.add, onClick: () => squares.startDrawing() }), ...exportButtons.elements);
 
 listenKeys({
   toggle: () => video.toggle(),

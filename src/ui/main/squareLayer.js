@@ -25,6 +25,8 @@ export function createSquareLayer({ send, time }) {
   let drag = null;
   let naming = null;
   let wanted = 0;
+  // Set by New clip: the next drag draws, even on top of the selected square.
+  let armed = false;
 
   const rect = () => pictureRect({ width: element.clientWidth, height: element.clientHeight }, sheet.recording);
   const selected = () => sheet.clips.find(({ id }) => id === sheet.selected);
@@ -80,6 +82,11 @@ export function createSquareLayer({ send, time }) {
     field.select();
   }
 
+  function arm(on) {
+    armed = on;
+    element.classList.toggle('drawing', on);
+  }
+
   const share = (event) => {
     const at = element.getBoundingClientRect();
     return toShare({ x: event.clientX - at.x, y: event.clientY - at.y }, rect());
@@ -99,8 +106,9 @@ export function createSquareLayer({ send, time }) {
     document.activeElement?.blur();
     drop();
     const { handle } = event.target.dataset;
-    const clip = event.target.closest('.square') ? selected() : null;
+    const clip = !armed && event.target.closest('.square') ? selected() : null;
     const mode = clip ? (handle ?? 'move') : 'draw';
+    arm(false);
     drag = { mode, id: clip?.id, base: clip?.square, from: share(event), at: [event.clientX, event.clientY], start: time() };
     element.setPointerCapture(event.pointerId);
     draw();
@@ -133,12 +141,14 @@ export function createSquareLayer({ send, time }) {
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     if (drag?.mode === 'draw') drag = null;
+    arm(false);
     drop();
   });
   new ResizeObserver(draw).observe(element);
 
   return {
     element,
+    startDrawing: () => arm(true),
     update(next) {
       const changed = next.recording?.id !== sheet?.recording?.id;
       sheet = next;

@@ -66,6 +66,7 @@ body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 .square-shade { position: absolute; box-shadow: 0 0 0 100vmax var(--color-shade); }
 .square { position: absolute; border: 1px solid var(--color-handle); outline: 1px solid var(--color-video); cursor: move; }
 .square-new { border-style: dashed; cursor: crosshair; }
+.square-layer.drawing * { cursor: crosshair; }
 .square-new .handle { display: none; }
 .handle { position: absolute; width: 24px; height: 24px; transform: translate(-50%, -50%); }
 .handle::before {

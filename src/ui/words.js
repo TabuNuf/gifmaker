@@ -11,6 +11,7 @@ export const words = Object.freeze({
   square: Object.freeze({
     name: 'Clip name',
     fallback: (number) => `Clip ${number}`,
+    add: 'New clip',
   }),
   timeline: Object.freeze({
     actions: 'Clip actions',

@@ -44,6 +44,8 @@ export function createClipPanel({ send }) {
       const next = sheet.clips.find(({ id }) => id === sheet.selected) ?? null;
       // A name being typed is left alone while it is still the same clip's.
       const typing = document.activeElement === field && next?.id === clip?.id;
+      // Another clip is shown from its name down.
+      if (next?.id !== clip?.id) element.scrollTop = 0;
       clip = next;
       hint.hidden = Boolean(clip);
       body.hidden = !clip;

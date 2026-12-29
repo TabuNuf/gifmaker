@@ -66,6 +66,7 @@ The main window is checked at 1000×650, 1280×800, 1920×1080 and 2560×1440. W
 ## Squares
 
 - Drag on the video to draw a square, then give it a name. That creates a clip starting at the slider's position, 5 seconds long, or shorter at the end of the recording. *(5 seconds is a starting value)*
+- New clip makes the next drag draw a square, even on top of the selected one, which may cover the whole picture.
 - A square can be moved and resized by its edges and corners. It stays inside the picture and is at least 64×64 recording pixels.
 - **Saved squares, per game.** "Save for this game" keeps a square under its name. It then appears in the list for every recording of that game, and choosing it adds a clip. Positions are kept as shares of the picture, so they fit a recording at another resolution.
 - Changing a clip's square never changes the saved one, or the reverse.
