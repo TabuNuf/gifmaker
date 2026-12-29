@@ -1,7 +1,8 @@
-// The selected clip: its name, times, export tick and where it goes.
+// The selected clip: its name, times, export tick, loop and where it goes.
 import { textField, tickBox } from '../components/index.js';
 import { words } from '../words.js';
 import { createDestinationRow } from './destinationRow.js';
+import { createLoopControl } from './loopControl.js';
 import { formatTime } from './time.js';
 import { formatLength } from './timeScale.js';
 
@@ -27,7 +28,8 @@ export function createClipPanel({ send }) {
   const times = document.createElement('span');
   times.className = 'dim';
   const include = tickBox({ label: words.panel.include, onChange: (included) => send({ type: 'includeClip', id: clip.id, included }) });
-  body.append(field, times, include);
+  const loop = createLoopControl({ send, clipId: () => clip.id });
+  body.append(field, times, include, loop.element);
   make('h2', '', body).textContent = words.panel.destinations;
   const list = make('ul', 'destinations', body);
   let rows = null;
@@ -51,7 +53,10 @@ export function createClipPanel({ send }) {
       body.hidden = !clip;
       if (!clip) return;
       if (!typing) field.value = clip.name;
-      times.textContent = words.panel.times(formatTime(clip.start), formatTime(clip.end), formatLength(clip.end - clip.start));
+      const length = clip.end - clip.start;
+      const line = words.panel.times(formatTime(clip.start), formatTime(clip.end), formatLength(length));
+      times.textContent = clip.playedSeconds === length ? line : words.panel.playing(line, formatLength(clip.playedSeconds));
+      loop.update(clip);
       include.input.checked = clip.included;
       for (const row of rows) row.update(clip, sheet.recording.hasSound);
     },

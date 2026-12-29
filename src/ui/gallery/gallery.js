@@ -1,5 +1,5 @@
 // Shows every control in each of its variants and states, in both themes.
-import { button, iconButton, menu, slider, statusChip, textField, tickBox } from '../components/index.js';
+import { button, iconButton, menu, select, slider, statusChip, textField, tickBox } from '../components/index.js';
 import { words } from '../words.js';
 
 const say = words.gallery;
@@ -33,6 +33,14 @@ const specimens = {
     tickBox({ label: say.sound, disabled: true }),
     tickBox({ label: say.sound, checked: true, disabled: true }),
   ],
+  select: () => {
+    const options = [{ value: 0, label: say.forever }, { value: 1, label: say.once }];
+    return [
+      select({ label: say.plays, options }),
+      as('is-focus', select({ label: say.plays, options, value: 1 })),
+      select({ label: say.plays, options, disabled: true }),
+    ];
+  },
   slider: () => [
     slider({ label: say.time }),
     slider({ label: say.time, value: 0.5 }),

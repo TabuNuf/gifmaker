@@ -2,11 +2,14 @@
 const typing = (element) => element?.matches('input[type="text"], textarea');
 // A control reached with the keyboard keeps Space for itself.
 const holdsSpace = (element) => element?.matches('button:focus-visible, input[type="checkbox"]:focus-visible');
+// A list reached with the keyboard keeps Space and the arrows to choose with.
+const choosing = (element) => element?.matches('select:focus-visible');
 
 export function listenKeys({ toggle, step, mark }) {
   const space = (event) => event.key === ' ' && !typing(document.activeElement) && !holdsSpace(document.activeElement);
   document.addEventListener('keydown', (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey || typing(document.activeElement)) return;
+    if (choosing(document.activeElement)) return;
     const key = event.key.toLowerCase();
     if (space(event)) {
       if (!event.repeat) toggle();
@@ -17,6 +20,6 @@ export function listenKeys({ toggle, step, mark }) {
   });
   // A focused button is pressed when Space comes up.
   document.addEventListener('keyup', (event) => {
-    if (space(event)) event.preventDefault();
+    if (space(event) && !choosing(document.activeElement)) event.preventDefault();
   });
 }

@@ -46,7 +46,8 @@ export function createDestinationRow(destination, { send, clipId }) {
       const mine = clip.targets.filter((target) => target.destination === destination.id);
       for (const [format, box] of formats) box.input.checked = mine.some((target) => target.format === format);
       const mp4 = mine.find((target) => target.format === 'mp4');
-      sound.hidden = !mp4 || !hasSound;
+      // A file played back and forth has none.
+      sound.hidden = !mp4 || !hasSound || clip.loop.direction === 'bounce';
       sound.input.checked = Boolean(mp4?.sound);
       width.update(clip, mine);
       const problems = [...new Set(mine.flatMap((target) => target.problems))]

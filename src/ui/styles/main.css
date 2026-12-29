@@ -194,6 +194,9 @@ body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 .clip-panel { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-3); }
 .clip-body { display: flex; flex-direction: column; gap: var(--space-2); }
 .clip-body .text-field { flex: none; }
+.loop { display: flex; flex-direction: column; gap: var(--space-1); }
+.loop-choices { display: flex; gap: var(--space-2); }
+.loop-choices .select { flex: 1; }
 .destination { display: flex; flex-direction: column; padding: var(--space-2) 0; border-top: 1px solid var(--color-line); }
 .destination-name { font-weight: 600; }
 .destination-ticks { display: flex; gap: var(--space-4); }
