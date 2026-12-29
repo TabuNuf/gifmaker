@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { describe, makeVideo, realMedia } from '../support/realMedia.js';
+import { describe, loopCount, makeVideo, realMedia } from '../support/realMedia.js';
 import { scratchFolder } from '../support/scratch.js';
 
 test('a GIF has the asked width, length and frame rate, and cancel leaves no file', async (t) => {
@@ -27,12 +27,6 @@ test('a GIF has the asked width, length and frame rate, and cancel leaves no fil
   await assert.rejects(media.encode({ ...job, settings: { framesPerSecond: 25, quality: 100 } }, control.signal), { name: 'AbortError' });
   assert.equal((await readdir(join(folder, 'cache', 'results'))).length, 1);
 });
-
-// The repeat count of the NETSCAPE2.0 block, or null when the file has none.
-const loopCount = (gif) => {
-  const at = gif.indexOf('NETSCAPE2.0');
-  return at < 0 ? null : gif.readUInt16LE(at + 'NETSCAPE2.0'.length + 2);
-};
 
 test('a GIF carries how often it plays, and back and forth makes it twice as long', async (t) => {
   const folder = await scratchFolder(t);

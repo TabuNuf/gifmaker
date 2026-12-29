@@ -81,6 +81,11 @@ async function start() {
     workspace.cancelExport();
     if (saved) return;
     event.preventDefault();
+    // The window goes first, since it can hold a last edit. Without windows the app quits again.
+    if (windows.main()) {
+      windows.main().close();
+      return;
+    }
     const limit = new Promise((resolve) => { setTimeout(resolve, SAVE_LIMIT); });
     Promise.race([workspace.flush(), limit]).finally(() => {
       saved = true;

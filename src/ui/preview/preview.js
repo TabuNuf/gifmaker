@@ -35,6 +35,8 @@ let clip = null;
 let url = '';
 let playing = '';
 let square = '';
+// How often play was pressed in the main window.
+let asked = 0;
 // 'seek' to the start, 'forward', 'backward', or 'done' on the first frame.
 let phase = 'seek';
 let pass = 0;
@@ -206,6 +208,9 @@ function show(sheet) {
   const key = JSON.stringify([next, clip.id, clip.start, clip.end, clip.loop]);
   const changed = key !== playing;
   const moved = JSON.stringify(clip.square) !== square;
+  // Play pressed on a clip that has played its last time.
+  const replay = sheet.plays !== asked && phase === 'done';
+  asked = sheet.plays;
   playing = key;
   square = JSON.stringify(clip.square);
   if (next !== url) {
@@ -216,7 +221,7 @@ function show(sheet) {
     phase = 'seek';
     under.hidden = true;
     video.src = url;
-  } else if (changed) restart();
+  } else if (changed || replay) restart();
   else if (moved) reframe();
 }
 

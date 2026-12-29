@@ -166,7 +166,7 @@ test('the preview gets the recording and the selected clip, or no clip', async (
   await act(workspace, { type: 'addClip', name: 'Jump', square, start: 2 });
   assert.deepEqual(workspace.previewSheet(), {
     recording: { id: '1', width: 1920, height: 1080, framesPerSecond: 60 },
-    clip: { id: 'clip-1', name: 'Jump', square, start: 2, end: 7, loop: { plays: 0, direction: 'forward' }, tooLongToBounce: false },
+    clip: { id: 'clip-1', name: 'Jump', square, shape: { width: 960, height: 540 }, start: 2, end: 7, loop: { plays: 0, direction: 'forward' }, tooLongToBounce: false },
   });
   await act(workspace, { type: 'removeClip', id: 'clip-1' });
   assert.equal(workspace.previewSheet().clip, null);

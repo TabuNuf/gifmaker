@@ -72,7 +72,7 @@ It has its own test, which feeds it a forbidden import and expects a failure.
 | `store` | Projects as JSON files, one each, written whole or not at all. Games come with saved squares | `JsonStore` | The data folder |
 | `output` | Puts a finished file in Downloads under a free name | `DownloadsOutput` | The Downloads folder |
 | `bridge` | Checks each message from a window and passes it to the workspace; sends sheets back | `Bridge` | `Workspace`, `windows` |
-| `windows` | Opens the main and preview windows and keeps their pages in place. Remembering sizes comes with a later epic | `Windows` | |
+| `windows` | Opens the main and preview windows, the preview in the clip's shape, and keeps their pages in place. Remembering sizes comes with a later epic | `Windows` | |
 | `folders` | Picks the data, cache and Downloads folders, moved by `GIFMAKER_HOME` | `chooseFolders` | |
 | `recordingProtocol` | Serves the open recording to the pages, in ranges so seeking works. Results come with the preview window | `RecordingProtocol` | A function from an id to the open recording's path |
 

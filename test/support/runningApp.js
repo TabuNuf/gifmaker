@@ -72,6 +72,16 @@ class Page {
     await this.call('Input.dispatchKeyEvent', { type: 'keyUp', key, code, modifiers, windowsVirtualKeyCode });
   }
 
+  // As the red button does it: the page is gone before it can answer.
+  closeWindow() {
+    this.call('Runtime.evaluate', { expression: 'window.close()' }).catch(() => {});
+  }
+
+  // As Quit in the menu does it.
+  quit() {
+    this.call('Browser.close').catch(() => {});
+  }
+
   type(text) {
     return this.call('Input.insertText', { text });
   }
@@ -86,13 +96,24 @@ class Page {
   }
 }
 
+// Windows behind others would otherwise stop drawing, and the preview with them.
+const DRAWING = ['--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'];
+
 export async function startApp(home, { port = 9300 + Math.floor(Math.random() * 600), env = {} } = {}) {
-  const child = spawn(electron, [root, `--remote-debugging-port=${port}`], {
+  const child = spawn(electron, [root, `--remote-debugging-port=${port}`, ...DRAWING], {
     env: { ...process.env, ...env, GIFMAKER_HOME: home }, stdio: ['ignore', 'pipe', 'pipe'],
   });
   let log = '';
   for (const stream of [child.stdout, child.stderr]) stream.on('data', (chunk) => { log += chunk; });
   const ended = new Promise((resolve) => { child.on('exit', resolve); });
+  // Fails when the app is still there after a quit it was asked for.
+  const closed = (ms = 10000) => {
+    let timer;
+    const late = new Promise((resolve, reject) => {
+      timer = setTimeout(() => reject(new Error(`the app did not close\n${log}`)), ms);
+    });
+    return Promise.race([ended, late]).finally(() => clearTimeout(timer));
+  };
   const stop = async () => { child.kill(); await Promise.race([ended, wait(3000).then(() => child.kill('SIGKILL'))]); };
   // Each window is a page of its own, found by its address.
   const pageAt = async (address) => {
@@ -110,7 +131,7 @@ export async function startApp(home, { port = 9300 + Math.floor(Math.random() * 
   };
   try {
     const page = await pageAt('/ui/main/');
-    return { page, pageAt, stop, log: () => log };
+    return { page, pageAt, stop, closed, log: () => log };
   } catch (error) {
     await stop();
     throw new Error(`${error.message}\n${log}`);

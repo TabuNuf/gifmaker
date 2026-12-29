@@ -3,6 +3,17 @@ import { test } from 'node:test';
 import { cropBox, keptSize } from '../src/ui/preview/cropBox.js';
 import { createFrames, keptRate, slotAt } from '../src/ui/preview/frames.js';
 import { passAt } from '../src/ui/preview/passes.js';
+import { previewSize } from '../src/shell/windows/previewSize.js';
+
+test('the preview window opens in the shape of the clip, between 320x240 and 960x720', () => {
+  const size = (width, height) => Object.values(previewSize({ width, height }));
+  assert.deepEqual(size(1920, 1080), [960, 540]);
+  assert.deepEqual(size(1080, 1920), [405, 720]);
+  assert.deepEqual(size(640, 480), [640, 480]);
+  assert.deepEqual(size(64, 64), [320, 320]);
+  assert.deepEqual(size(1920, 64), [960, 240]);
+  assert.deepEqual(size(64, 1080), [320, 720]);
+});
 
 test('the preview shows the same pixels a file is cut from', () => {
   const recording = { width: 1920, height: 1080 };

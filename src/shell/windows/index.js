@@ -1,5 +1,6 @@
 // Opens the windows and keeps their pages where they are.
 import { BrowserWindow } from 'electron';
+import { LEAST, previewSize } from './previewSize.js';
 
 export class Windows {
   #page;
@@ -25,9 +26,12 @@ export class Windows {
     this.#main = window;
   }
 
-  openPreview() {
+  // `shape` is the clip's width and height in pixels.
+  openPreview(shape) {
     if (this.#preview) return this.#preview.show();
-    const window = this.#open(this.#previewPage, { width: 640, height: 360, minWidth: 320, minHeight: 240, useContentSize: true });
+    const window = this.#open(this.#previewPage, {
+      ...previewSize(shape), minWidth: LEAST.width, minHeight: LEAST.height, useContentSize: true,
+    });
     window.on('closed', () => { this.#preview = null; });
     this.#preview = window;
   }

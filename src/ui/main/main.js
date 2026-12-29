@@ -65,6 +65,9 @@ document.addEventListener('drop', (event) => {
   if (file) send({ type: 'open' }, file);
 });
 
+// A name still being typed when the window closes is kept, as it is when the field is left.
+window.addEventListener('beforeunload', () => document.activeElement?.blur());
+
 function draw() {
   layout.show(sheet);
   squares.update(sheet);

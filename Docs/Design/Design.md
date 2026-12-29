@@ -61,7 +61,7 @@ The main window is checked at 1000×650, 1280×800, 1920×1080 and 2560×1440. W
 
 ## Projects
 
-- Every project is saved by itself as it changes. There is no Save button.
+- Every project is saved by itself as it changes. There is no Save button. A name still being typed when the app closes is kept.
 - The Projects page lists them all, the one changed last first: name, recording, number of clips, and when it was changed. The app starts on it, and Projects in the top bar goes back to it.
 - Opening one brings back its clips with their squares, times, destinations, widths and loops, and the list of its last export, so everything can be changed and exported again.
 - **New project from this recording** starts an empty project on the same recording, so one recording serves several jobs.
@@ -108,7 +108,8 @@ Each clip has its own loop, set in the clip panel:
 ## Preview window
 
 - A second window that plays the selected clip as its loop says, showing only its square. The play button on the clip's row, or in the clip panel, opens it. It follows the selection while it is open.
-- Play again starts a clip that has played its last time.
+- It opens in the clip's shape, between 320×240 and 960×720 *(starting values)*, and never larger than the clip's own pixels unless it would be under the least.
+- Play again starts a clip that has played its last time. So does the play button that opened it.
 - It has two views:
   - **Live** (the default): the recording cropped, updated as the square or the times change. It shows framing and timing, not compression.
   - **Result**: the real encoded file for one chosen destination, with its exact size. This is what will be exported.
@@ -206,6 +207,7 @@ Changes save by themselves. Deleting a project never touches the recording or ex
 
 ## Changelog
 
+- 2026-12-29, EPIC-003: the preview window's opening size, play on a finished preview, and names still being typed when the app closes, from the audit of the whole flow.
 - 2026-12-29: first version, from the interview with Tabu.
 - 2026-12-29: Bluesky, Mastodon, Instagram and Facebook added as destinations, with MP4 first where the network turns a GIF into video; the ready-made shapes named.
 - 2026-12-29, EPIC-002: MP4s keep the recording's sound, with a tick per file. Steam store clips can be GIF or MP4, with GIF preselected. Sound clips added to the later list.

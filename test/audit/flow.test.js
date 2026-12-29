@@ -1,38 +1,12 @@
 // The whole app, driven as a person would: drop, draw, trim, tick, export.
 import assert from 'node:assert/strict';
-import { readdir, stat, writeFile } from 'node:fs/promises';
+import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { describe, makeVideo, realMedia } from '../support/realMedia.js';
+import { describe, loopCount, makeVideo, realMedia } from '../support/realMedia.js';
 import { startApp } from '../support/runningApp.js';
 import { scratchFolder } from '../support/scratch.js';
-
-// Clicks what has these words, in the row of `within` when given.
-const click = (page, words, within) => page.run(`(() => {
-  const rows = ${JSON.stringify(within ?? null)} ? [...document.querySelectorAll('.destination')].filter((row) => row.querySelector('.destination-name').textContent === ${JSON.stringify(within)}) : [document];
-  const found = rows.flatMap((row) => [...row.querySelectorAll('button, label')]).find((each) => each.textContent.trim() === ${JSON.stringify(words)} && each.offsetParent);
-  if (!found) throw new Error('nothing says ${words}');
-  found.click();
-})()`);
-
-async function draw(page, from, to, name) {
-  const box = await page.run("(() => { const { x, y, width, height } = document.querySelector('.picture-box').getBoundingClientRect(); return { x, y, width, height }; })()");
-  const at = ([x, y]) => [box.x + x * box.width, box.y + y * box.height];
-  await page.drag(at(from), at([(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]), at(to));
-  await page.until("document.querySelector('.naming input') === document.activeElement");
-  await page.type(name);
-  await page.key('Enter');
-  await page.until(`!document.querySelector('.naming') && document.querySelector('.clip-panel input').value === '${name}'`);
-}
-
-const scrub = (page, seconds) => page.run(`(async () => {
-  const slider = document.querySelector('.transport input');
-  slider.value = ${seconds};
-  slider.dispatchEvent(new Event('input', { bubbles: true }));
-  const video = document.querySelector('video');
-  while (video.seeking || Math.abs(video.currentTime - ${seconds}) > 0.1) await new Promise((next) => setTimeout(next, 20));
-  document.activeElement?.blur();
-})()`);
+import { choose, click, draw, exported, openRecording, rect, scrub, shown } from '../support/steps.js';
 
 test('one recording becomes a GIF and MP4s, with and without sound, inside their limits', async (t) => {
   const home = await scratchFolder(t);
@@ -75,5 +49,58 @@ test('one recording becomes a GIF and MP4s, with and without sound, inside their
   assert.ok(Math.abs(loud.format.duration - 5) < 0.1, loud.format.duration);
   assert.ok(loud.video.height > loud.video.width);
   assert.ok((await stat(join(folder, 'All-steam-store.gif'))).size <= 5e6 * 0.95);
+  assert.deepEqual(page.problems, [], log());
+});
+
+test('a clip is trimmed on a zoomed timeline, narrowed, played back and forth and exported just so', async (t) => {
+  const home = await scratchFolder(t);
+  const { tools } = await realMedia(home);
+  const video = await makeVideo(tools, join(home, 'Long run.mp4'), { seconds: 60, width: 1280, height: 720, rate: 30 });
+  const { page, stop, log } = await startApp(home);
+  t.after(stop);
+  await openRecording(page, video);
+  await scrub(page, 40);
+  await draw(page, [0.1, 0.1], [0.6, 0.6], 'Jump');
+
+  await click(page, 'Whole');
+  const whole = await rect(page, '.bar');
+  await page.run("[...document.querySelectorAll('.zoom button')].find((each) => each.textContent === 'Clip').click()");
+  const near = await rect(page, '.bar');
+  assert.ok(near.width > 4 * whole.width, `${whole.width} to ${near.width}`);
+
+  // 5 seconds long, so three fifths of the bar is 3 seconds.
+  const grip = await rect(page, '.grip-end');
+  const at = (x) => [x, grip.y + grip.height / 2];
+  const from = grip.x + grip.width / 2;
+  await page.drag(at(from), at(from - near.width / 5), at(from - (near.width * 2) / 5));
+  await page.until("/, [23]\\.\\d+ s/.test(document.querySelector('.name-line + .dim').textContent)");
+
+  await click(page, 'GIF', 'Anywhere');
+  await click(page, 'MP4', 'Anywhere');
+  await page.until("[...document.querySelectorAll('.width-size')].some((each) => each.offsetParent)");
+  const { sizes: [full] } = await shown(page);
+  await click(page, '50%', 'Anywhere');
+  await page.until(`[...document.querySelectorAll('.width-size')].find((each) => each.offsetParent).textContent !== ${JSON.stringify(full)}`);
+  await choose(page, 'Plays', '3 times');
+  await page.until("document.querySelector('.loop select').value === '3'");
+  await choose(page, 'Direction', 'Back and forth');
+  await page.until("document.querySelector('.name-line + .dim').textContent.includes('plays')");
+
+  const { sizes, times } = await shown(page);
+  const [width, height] = sizes[0].match(/\d+/g).map(Number);
+  assert.ok(Math.abs(width - Number(full.match(/\d+/)[0]) / 2) <= 1, `${full} to ${sizes[0]}`);
+  const played = Number(times.match(/plays ([\d.]+) s/)[1]);
+  assert.ok(Math.abs(played - 6) < 0.3, times);
+
+  await click(page, 'Export');
+  await exported(page, 2);
+  const folder = join(home, 'Downloads', 'Long run');
+  const [gif, mp4] = await Promise.all(['gif', 'mp4'].map((format) => describe(tools, join(folder, `Jump-anywhere.${format}`))));
+  for (const file of [gif, mp4]) {
+    assert.deepEqual([file.video.width, file.video.height], [width, height]);
+    assert.ok(Math.abs(file.format.duration - played) < 0.15, `${file.format.duration} for ${played}`);
+  }
+  // Played once and twice more.
+  assert.equal(loopCount(await readFile(join(folder, 'Jump-anywhere.gif'))), 2);
   assert.deepEqual(page.problems, [], log());
 });

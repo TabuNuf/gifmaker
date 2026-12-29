@@ -6,6 +6,8 @@ export class Bridge {
   #windows;
   #chooseFile;
   #showFile;
+  // Goes up each time play is pressed, so that a preview that has finished starts again.
+  #plays = 0;
 
   // `chooseFile` asks for a recording and gives its path or null; `showFile` opens a path in Finder.
   constructor({ workspace, windows, chooseFile, showFile }) {
@@ -42,7 +44,12 @@ export class Bridge {
 
   async #preview(id) {
     await this.#workspace.apply({ type: 'selectClip', id });
-    this.#windows.openPreview();
+    const { clip } = this.#workspace.previewSheet();
+    // The clip can have been deleted meanwhile.
+    if (!clip) return;
+    this.#plays += 1;
+    this.#windows.openPreview(clip.shape);
+    this.#sendPreview();
   }
 
   // The page names a row of the export list, and only a file made for it is shown.
@@ -53,6 +60,10 @@ export class Bridge {
 
   #send() {
     this.#windows.sendMain(this.#workspace.mainSheet());
-    this.#windows.sendPreview(this.#workspace.previewSheet());
+    this.#sendPreview();
+  }
+
+  #sendPreview() {
+    this.#windows.sendPreview({ ...this.#workspace.previewSheet(), plays: this.#plays });
   }
 }

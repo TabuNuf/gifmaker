@@ -2,21 +2,21 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Bridge } from '../src/shell/bridge/index.js';
 
-function setUp({ chosen = null } = {}) {
-  const seen = { applied: [], sent: [], previewed: [], shown: [], opened: 0 };
+function setUp({ chosen = null, clip = null } = {}) {
+  const seen = { applied: [], sent: [], previewed: [], shown: [], opened: [] };
   let changed;
   const workspace = {
     onChange: (listener) => { changed = listener; },
     apply: (intent) => seen.applied.push(intent),
     mainSheet: () => ({ exports: { rows: [{ id: 'r1', path: '/d/a.gif' }, { id: 'r2', path: null }] } }),
-    previewSheet: () => ({ clip: null }),
+    previewSheet: () => ({ clip }),
   };
   const bridge = new Bridge({
     workspace,
     windows: {
       sendMain: (sheet) => seen.sent.push(sheet),
       sendPreview: (sheet) => seen.previewed.push(sheet),
-      openPreview: () => { seen.opened += 1; },
+      openPreview: (shape) => seen.opened.push(shape),
     },
     chooseFile: async () => chosen, showFile: (path) => seen.shown.push(path),
   });
@@ -31,15 +31,24 @@ test('a known intent reaches the workspace, and each change sends a sheet', asyn
   change();
   await bridge.receive({ type: 'ready' });
   assert.equal(seen.sent.length, 2);
-  assert.deepEqual(seen.previewed, [{ clip: null }, { clip: null }]);
+  assert.deepEqual(seen.previewed, [{ clip: null, plays: 0 }, { clip: null, plays: 0 }]);
 });
 
-test('opening the preview selects the clip first', async () => {
-  const { bridge, seen } = setUp();
+test('opening the preview selects the clip first, and gives its shape', async () => {
+  const { bridge, seen } = setUp({ clip: { shape: { width: 200, height: 400 } } });
   assert.equal(await bridge.receive({ type: 'openPreview', id: 'clip-2' }), true);
   assert.deepEqual(seen.applied, [{ type: 'selectClip', id: 'clip-2' }]);
-  assert.equal(seen.opened, 1);
+  assert.deepEqual(seen.opened, [{ width: 200, height: 400 }]);
   assert.equal(await bridge.receive({ type: 'openPreview' }), false);
+  await bridge.receive({ type: 'openPreview', id: 'clip-2' });
+  // Each press is told apart, so that a finished preview starts again.
+  assert.deepEqual(seen.previewed.map(({ plays }) => plays), [1, 2]);
+});
+
+test('play on a clip that is gone opens nothing', async () => {
+  const { bridge, seen } = setUp();
+  await bridge.receive({ type: 'openPreview', id: 'clip-2' });
+  assert.deepEqual(seen.opened, []);
 });
 
 test('unknown intents and wrong values are refused', async () => {

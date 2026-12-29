@@ -23,3 +23,9 @@ export async function describe(tools, path) {
   const { streams, format } = JSON.parse(stdout);
   return { video: streams.find((s) => s.codec_type === 'video'), audio: streams.find((s) => s.codec_type === 'audio'), format };
 }
+
+// How often a GIF plays after the first time, 0 for without end, or null when the file does not say.
+export const loopCount = (gif) => {
+  const at = gif.indexOf('NETSCAPE2.0');
+  return at < 0 ? null : gif.readUInt16LE(at + 'NETSCAPE2.0'.length + 2);
+};
