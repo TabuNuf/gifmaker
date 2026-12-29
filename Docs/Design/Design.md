@@ -86,7 +86,7 @@ The main window is checked at 1000×650, 1280×800, 1920×1080 and 2560×1440. W
 - **The Squares menu**, beside New clip, holds the ready-made shapes, the project's game and the squares saved for it.
 - **Saved squares, per game.** "Save square" in the clip panel keeps the clip's square under the clip's name; the same name again replaces it. It then appears in the menu for every recording of that game, and choosing it adds a clip. A saved square can be deleted there. Saving with no game yet asks for the game's name first. Positions are kept as shares of the picture, so they fit a recording at another resolution.
 - Changing a clip's square never changes the saved one, or the reverse.
-- **Ready-made shapes.** Landscape 16:9, square 1:1, portrait 4:5, vertical 9:16 and the itch.io cover (630×500). Choosing one in the Squares menu adds a clip with a square locked to those proportions, as large as fits, in the middle. The clip panel's Shape list locks the selected clip's square in the same way, with the shapes its ticked destinations offer first, and Free unlocks it. A locked square can be moved and resized but keeps its proportions.
+- **Ready-made shapes.** Landscape 16:9, square 1:1, portrait 4:5, vertical 9:16 and the itch.io cover (630×500). Choosing one in the Squares menu adds a clip with a square locked to those proportions, as large as fits, in the middle. The clip panel's Shape list locks the selected clip's square around its middle, as large as it was where there is room, so trying shapes does not wear it down. The shapes its ticked destinations offer stand first, and Free unlocks it. A locked square can be moved and resized but keeps its proportions.
 
 ## Timeline
 

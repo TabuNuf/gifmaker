@@ -77,6 +77,14 @@ export function fitWithin(square, shape, picture) {
   return around(ratio, fitted, ...centre(square, picture), picture);
 }
 
+// A square of the shape that covers as much of the picture as this one, where there is room. Going from
+// shape to shape and back gives the size there was.
+export function reshapeTo(square, shape, picture) {
+  const ratio = shape.width / shape.height;
+  const area = square.width * picture.width * square.height * picture.height;
+  return around(ratio, clamp(Math.sqrt(area * ratio), ...widths(ratio, picture)), ...centre(square, picture), picture);
+}
+
 // The opposite edge or corner stays; a side handle grows the other axis around its middle.
 function resizeLocked(square, handle, dx, dy, shape, picture) {
   const ratio = shape.width / shape.height;

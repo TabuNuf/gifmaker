@@ -195,7 +195,10 @@ test('a clip locks to a shape and stays locked through reshape, duplicate and re
   const locked = list.setShape(id, 'vertical');
   assert.equal(locked.shape, 'vertical');
   assert.ok(Math.abs(pixelRatio(locked) - 9 / 16) < 1e-9);
-  assert.ok(locked.square.height <= 0.5 + 1e-9);
+  const areaOf = (clip) => clip.square.width * clip.square.height;
+  // Trying shapes one after another never wears the square down.
+  for (const shape of ['landscape', 'itch-cover', 'vertical', 'square']) list.setShape(id, shape);
+  assert.ok(Math.abs(areaOf(list.setShape(id, 'vertical')) - areaOf(locked)) < 1e-9);
   assert.ok(Math.abs(pixelRatio(list.reshape(id, { x: 0.9, y: 0.9, width: 0.5, height: 0.5 })) - 9 / 16) < 1e-9);
   const moved = list.clips()[0].square;
   assert.ok(moved.x + moved.width <= 1 + 1e-9 && moved.y + moved.height <= 1 + 1e-9);

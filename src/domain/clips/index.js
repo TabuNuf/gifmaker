@@ -1,5 +1,5 @@
 // The clips of one recording. Commands that would break a rule are clamped, and callers only get copies.
-import { fitWithin, keepInside, shapeOf, toPixels } from '../geometry/index.js';
+import { fitWithin, keepInside, reshapeTo, shapeOf, toPixels } from '../geometry/index.js';
 import { destinations, findDestination, outputSize } from '../destinations/index.js';
 
 export const NEW_SECONDS = 5;
@@ -115,11 +115,11 @@ export class ClipList {
     return this.#change(id, (clip) => ({ square: this.#fitted(square, clip.shape) }));
   }
 
-  // Locks the square to a shape, the largest one inside what it covers now. Null unlocks it.
+  // Locks the square to a shape, as large as it was. Null unlocks it where it stands.
   setShape(id, shape) {
     return this.#change(id, (clip) => {
       if (shape !== null && !shapeOf(shape)) throw fail('clips.shape');
-      return { shape, square: this.#fitted(clip.square, shape) };
+      return { shape, square: shape === null ? clip.square : reshapeTo(clip.square, shapeOf(shape), this.#recording) };
     });
   }
 
