@@ -42,6 +42,21 @@ export function gifCommands(job, tools, file) {
   ];
 }
 
+// The usual conversion is quicker, but makes every colour a little darker.
+const EXACT_COLOUR = 'scale=flags=lanczos+accurate_rnd+full_chroma_int+full_chroma_inp,format=rgb24';
+
+// The last frame at or before the time, as a video element shows it. A plain seek gives the next one, which
+// is far off where a recording skipped frames. The last frame is held, for a time after it.
+export function pngCommand({ recording, crop, start }, tools, file) {
+  const filter = ['tpad=stop=-1:stop_mode=clone', 'fps=1000:start_time=0',
+    `crop=${crop.width}:${crop.height}:${crop.x}:${crop.y}`, EXACT_COLOUR, 'setsar=1'].join(',');
+  return {
+    tool: tools.ffmpeg,
+    args: [...QUIET, '-noaccurate_seek', '-ss', String(start), '-i', recording.path, '-map', '0:v:0', '-vf', filter,
+      '-frames:v', '1', '-c:v', 'png', '-f', 'image2', '-update', '1', file],
+  };
+}
+
 const X264 = ['-c:v', 'libx264', '-preset', 'slow', '-pix_fmt', 'yuv420p'];
 const SOUND = ['-c:a', 'aac', '-b:a', '128k', '-ac', '2'];
 

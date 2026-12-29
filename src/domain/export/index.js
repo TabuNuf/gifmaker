@@ -9,6 +9,8 @@ import { tooLongToBounce } from '../clips/index.js';
 import { findDestination } from '../destinations/index.js';
 import { fileName, folderName, tellApart } from './names.js';
 
+export { StillRun } from './still.js';
+
 export class ExportRun {
   #recording;
   #folder;

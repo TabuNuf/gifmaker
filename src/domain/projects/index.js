@@ -18,13 +18,17 @@ const textOrNull = (value) => value === null || isText(value);
 
 // One row of a saved export list, or null. A run does not outlive the app, so its unfinished rows were cancelled.
 function exportRow(row) {
-  const { id, clip, name, destination, format, state, bytes, limit, path, reason } = row ?? {};
+  const { id, clip, name, destination, format, time, state, bytes, limit, path, reason } = row ?? {};
   const known = destinations.find((each) => each.id === destination);
-  const fine = [id, clip, name].every(isText) && known?.formats.includes(format) && STATES.includes(state)
-    && (bytes === null || Number.isFinite(bytes)) && Number.isFinite(limit) && textOrNull(path) && textOrNull(reason);
+  // A PNG goes to no site and has no limit, but it has its time in the recording.
+  const still = format === 'png';
+  const place = still ? destination === null && limit === null && Number.isFinite(time)
+    : known?.formats.includes(format) && Number.isFinite(limit);
+  const fine = [id, clip, name].every(isText) && place && STATES.includes(state)
+    && (bytes === null || Number.isFinite(bytes)) && textOrNull(path) && textOrNull(reason);
   if (!fine) return null;
   const settled = state === 'waiting' || state === 'working' ? 'cancelled' : state;
-  return { id, clip, name, destination, format, state: settled, bytes, limit, path, reason };
+  return { id, clip, name, destination, format, ...(still && { time }), state: settled, bytes, limit, path, reason };
 }
 
 // The project as this version understands it, or null when it is not one.

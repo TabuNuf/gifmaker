@@ -39,7 +39,7 @@ const squares = createSquareLayer({ send, time: () => video.time() });
 layout.video.append(video.element, squares.element);
 layout.app.append(transport.element);
 layout.timeline.append(timeline.element);
-const clipPanel = createClipPanel({ send });
+const clipPanel = createClipPanel({ send, time: () => video.time() });
 const exportList = createExportList({ send });
 const exportButtons = createExportButtons({ send });
 const exportQuestion = createExportQuestion({ send });

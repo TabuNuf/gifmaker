@@ -1,6 +1,7 @@
 // Every file of the running or last export, with its state and size. Also the sizes and rules around it.
 import { button, statusChip } from '../components/index.js';
 import { formatSize, words } from '../words.js';
+import { formatTime } from './time.js';
 
 export { formatSize };
 
@@ -17,6 +18,14 @@ export const canExport = ({ clips, missingTools }) => (
 // One clip, or its files for one destination, on its own: the clip's tick for the full export does not count.
 export const canExportClip = ({ targets }, { missingTools, exports }) => (
   missingTools.length === 0 && !exports.running && targets.length > 0);
+
+// A PNG needs no destination.
+export const canExportStill = ({ missingTools, exports }) => missingTools.length === 0 && !exports.running;
+
+// What a row is: a site's file, or a PNG at a time.
+export const rowWhat = ({ destination, format, time }) => (format === 'png'
+  ? words.exports.still(formatTime(time))
+  : words.exports.row(words.destinations[destination], words.formats[format]));
 
 // What a row says: its state, the mark it gets and the line under it.
 export function rowText({ state, destination, format, bytes, limit, reason }, destinations) {
@@ -73,7 +82,7 @@ export function createExportList({ send }) {
         title.textContent = row.name;
         chip.className = `status-chip status-${text.kind}`;
         chip.textContent = text.label;
-        what.textContent = words.exports.row(words.destinations[row.destination], words.formats[row.format]);
+        what.textContent = rowWhat(row);
         detail.textContent = text.detail;
       });
     },

@@ -590,3 +590,18 @@ test('a games file that cannot be written says so, and the clips carry on', asyn
   await act(workspace, { type: 'setGame', name: 'Keep' });
   assert.equal(sheet().notice, null);
 });
+
+test('a PNG is made at the time asked for, without a destination and with nothing asked', async () => {
+  const { workspace, jobs, placed, sheet } = setUp({ there: ['Boss fight/Jump-0m30.00s.png'] });
+  await act(workspace,
+    { type: 'open', path: '/v/Boss fight.mp4' },
+    { type: 'addClip', name: 'Jump', square, start: 2 },
+    { type: 'exportStill', id: 'clip-1', time: 30 });
+  assert.deepEqual(jobs.map(({ format, start, crop }) => [format, start, crop.width]), [['png', 30, 960]]);
+  assert.deepEqual(placed, ['Boss fight/Jump-0m30.00s.png']);
+  assert.deepEqual(sheet().exports.rows.map(({ format, state, time }) => [format, state, time]), [['png', 'done', 30]]);
+  assert.deepEqual([sheet().exports.running, sheet().exports.question], [false, null]);
+  await act(workspace, { type: 'exportStill', id: 'gone', time: 1 });
+  assert.equal(placed.length, 1);
+  assert.equal(sheet().exports.running, false);
+});

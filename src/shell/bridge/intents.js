@@ -49,6 +49,7 @@ const INTENTS = {
   setQuality: { id, destination: text, quality: (value) => value === null || (Number.isInteger(value) && value >= 1 && value <= 12) },
   // One clip, or only its files for one destination, or every ticked clip without an id. `existing` is the answer for files already there.
   startExport: { id: optional(id), destination: optional(text), existing: optional((value) => value === 'overwrite' || value === 'skip') },
+  exportStill: { id, time: number },
   cancelExport: {},
 };
 

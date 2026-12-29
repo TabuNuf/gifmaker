@@ -123,3 +123,11 @@ test('a project saved before clips had a shape opens as it was', async () => {
   await library.rename('old', 'Trailer');
   assert.equal((await library.open('old')).game, 'g1');
 });
+
+test('a PNG row is kept with its time, and dropped without one', async () => {
+  const library = new ProjectLibrary({ store: memoryStore(), ...counters() });
+  const project = await library.create(recording);
+  const still = { id: 'clip-1 png', clip: 'clip-1', name: 'Jump', destination: null, format: 'png', time: 12.3, state: 'done', bytes: 9, limit: null, path: '/d/a.png', reason: null };
+  await library.save({ ...project, exports: [still, { ...still, time: undefined }, { ...still, destination: 'x' }] });
+  assert.deepEqual((await library.open(project.id)).exports, [still]);
+});

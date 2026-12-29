@@ -123,6 +123,7 @@ export class Workspace {
       // Only the shell sends this one, with a path the user chose.
       case 'relinkProject': return this.#relinkProject(intent);
       case 'startExport': return this.startExport(intent);
+      case 'exportStill': return this.#exporting.still(this.#open, { clipId: intent.id, time: intent.time });
       case 'cancelExport': return this.cancelExport();
       case 'setGame': case 'saveSquare': case 'removeSquare': case 'addSaved': return this.#editGames(intent);
       default: return this.#edit(intent);

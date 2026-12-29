@@ -56,7 +56,7 @@ test('unknown intents and wrong values are refused', async () => {
   const { bridge, seen } = setUp();
   const refused = [
     null, 'open', {}, { type: 'quit' }, { type: 'toString' }, { type: '__proto__' },
-    { type: 'startExport', existing: 'delete' }, { type: 'startExport', id: 'a', destination: 4 }, { type: 'selectClip' }, { type: 'selectClip', id: 4 }, { type: 'selectClip', id: 'a', more: 1 },
+    { type: 'startExport', existing: 'delete' }, { type: 'exportStill', id: 'a' }, { type: 'exportStill', id: 'a', time: NaN }, { type: 'startExport', id: 'a', destination: 4 }, { type: 'selectClip' }, { type: 'selectClip', id: 4 }, { type: 'selectClip', id: 'a', more: 1 },
     { type: 'moveClip', id: 'a', start: NaN }, { type: 'includeClip', id: 'a', included: 'yes' },
     { type: 'reshapeClip', id: 'a', square: { x: 0, y: 0, width: 1 } }, { type: 'reshapeClip', id: 'a', square: null },
     { type: 'setTarget', id: 'a', destination: 'x', format: 'exe', on: true },

@@ -65,11 +65,11 @@ It has its own test, which feeds it a forbidden import and expects a failure.
 | `clips` | The clips of a project: add, rename, trim, move, delete, choose destinations, widths, qualities, the shape and the loop | `ClipList`, `playedSeconds` | |
 | `squares` | Games, their saved squares and the game used last | `SquareLibrary` | A `GameStore` |
 | `fit` | The quality ladder and the search over it | `FitSearch`, `ladder` | An `Encoder` |
-| `export` | Which files to make, their names, and the queue that makes them | `ExportRun` | `FitSearch`, an `Output` |
+| `export` | Which files to make, their names, and the queue that makes them | `ExportRun`, `StillRun` for one PNG | `FitSearch`, an `Output`; `StillRun` takes the `Encoder` itself |
 | `results` | The real files of the clips, made in the background, their sizes, and when they are out of date | `Results` | An `Encoder` |
 | `projects` | The saved projects: make, list, rename, delete, point at a moved recording, and check what is read | `ProjectLibrary` | A `Store` |
 | `workspace` | The facade: every intent, the open project, the sheets, and events | `Workspace` | The `Encoder`, the `Output`, the `ProjectLibrary`, the `SquareLibrary`, the names of missing tools. It makes its own parts: `Exporting` runs an export, `Sources` reads the next project and its recording, `Saving` writes the open one, `Shelf` lists them all, and `Games` handles the game and its saved squares |
-| `media` | Reads a recording's facts, makes GIF and MP4 files, runs and stops the tools | `MediaTools` | Tool paths, the cache folder, a function that starts a process |
+| `media` | Reads a recording's facts, makes GIF, MP4 and PNG files, runs and stops the tools | `MediaTools` | Tool paths, the cache folder, a function that starts a process |
 | `store` | Projects as JSON files, one each, the games in one file and the main window's area sizes in another, written whole or not at all | `JsonStore`, `GamesFile`, `PanesFile` | The data folder |
 | `output` | Says which files are already in Downloads, and puts a finished one there under a free name or over the old one | `DownloadsOutput` | The Downloads folder |
 | `bridge` | Checks each message from a window and passes it to the workspace; sends sheets back | `Bridge` | `Workspace`, `windows` |
@@ -162,6 +162,7 @@ classDiagram
     +edit(intent)
     +facts()
     +exportRun(tools)
+    +stillRun(tools)
     +listRun(run)
     +exportRows()
     +data()
@@ -176,6 +177,7 @@ classDiagram
     +running
     +facts(open)
     +start(open, choice)
+    +still(open, choice)
     +cancel()
     +refuseWhileRunning()
   }
@@ -228,6 +230,11 @@ classDiagram
     +cancel()
     +rows()
   }
+  class StillRun {
+    +start()
+    +cancel()
+    +rows()
+  }
   class Encoder {
     <<interface>>
     +probe(path)
@@ -273,6 +280,10 @@ classDiagram
   Exporting --> Saving
   Exporting --> ExportRun
   Exporting --> FitSearch
+  Exporting --> StillRun
+  OpenProject --> StillRun
+  StillRun --> Encoder
+  StillRun --> Output
   ClipList *-- Clip
   ExportRun --> FitSearch
   ExportRun --> Output
@@ -289,6 +300,8 @@ classDiagram
 3. For a GIF, `media` runs `ffmpeg` (cut, crop, even frame rate, scale), then `gifski`. For an MP4 it runs `ffmpeg` alone, with the clip's sound when its tick is on.
 4. `FitSearch` checks the size. For a GIF it moves up or down the ladder. For an MP4 it asks for one two-pass encode at the bitrate that fits, and one more slightly lower if that misses. It keeps the best file that fits, or reports that none did.
 5. `Output` places the file in Downloads. Before the first file, `Exporting` asks `Output` which names are taken; with any taken it makes nothing, and the sheet carries a question until the answer comes back as a new `startExport`.
+
+A PNG has no limit to fit, so `StillRun` asks the `Encoder` once and hands the file to `Output`. The frame is the last one at or before the slider's time, as the video element shows it; a plain seek in `ffmpeg` gives the next one, which can be far off in a recording with skipped frames.
 
 A finished file is kept in the cache under a key made from the recording's path, size and change date, the clip, the destination and the settings. The Result view and Export use the same key, so neither repeats the other's work.
 
@@ -312,7 +325,7 @@ Destinations and ladder steps differ only in numbers, so they are table rows and
 
 ## Known hubs
 
-`Workspace` takes a piece of every feature. Export runs live in `Exporting` and reading the next project in `Sources`, both inside the module, since T-003.17. The background work lives in `results`, a module of its own, and saved squares in `Games`. The facade stands at 293 lines, so the next feature starts by moving the switch between projects (`#switchTo` and what calls it) into a class of its own.
+`Workspace` takes a piece of every feature. Export runs live in `Exporting` and reading the next project in `Sources`, both inside the module, since T-003.17. The background work lives in `results`, a module of its own, and saved squares in `Games`. The facade stands at 294 lines, so the next feature starts by moving the switch between projects (`#switchTo` and what calls it) into a class of its own.
 
 ## Departures
 

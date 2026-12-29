@@ -3,7 +3,7 @@ import { button, textField, tickBox } from '../components/index.js';
 import { words } from '../words.js';
 import { createDestinationAdder } from './destinationAdder.js';
 import { createDestinationRow } from './destinationRow.js';
-import { canExportClip } from './exportList.js';
+import { canExportClip, canExportStill } from './exportList.js';
 import { createFreeSize } from './freeSize.js';
 import { createLoopControl } from './loopControl.js';
 import { createShapeControl } from './shapeControl.js';
@@ -16,7 +16,8 @@ const make = (tag, className, parent) => {
   return element;
 };
 
-export function createClipPanel({ send }) {
+// `time()` is where the slider stands.
+export function createClipPanel({ send, time }) {
   const element = document.createElement('section');
   element.className = 'clip-panel';
   const hint = make('p', 'dim', element);
@@ -36,9 +37,11 @@ export function createClipPanel({ send }) {
   times.className = 'dim';
   const include = tickBox({ label: words.panel.include, onChange: (included) => send({ type: 'includeClip', id: clip.id, included }) });
   const exportClip = button({ label: words.panel.exportClip, onClick: () => send({ type: 'startExport', id: clip.id }) });
+  const exportStill = button({ label: words.panel.exportStill, onClick: () => send({ type: 'exportStill', id: clip.id, time: time() }) });
+  exportStill.title = words.panel.exportStillHint;
   const exportLine = document.createElement('div');
   exportLine.className = 'export-line';
-  exportLine.append(include, exportClip);
+  exportLine.append(include, exportStill, exportClip);
   const loop = createLoopControl({ send, clipId: () => clip.id });
   const shape = createShapeControl({ send });
   const freeSize = createFreeSize({ send });
@@ -76,6 +79,7 @@ export function createClipPanel({ send }) {
       loop.update(clip);
       include.input.checked = clip.included;
       exportClip.disabled = !canExportClip(clip, sheet);
+      exportStill.disabled = !canExportStill(sheet);
       for (const row of rows) row.update(clip, sheet);
       adder.update(clip, sheet);
     },

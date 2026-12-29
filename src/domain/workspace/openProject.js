@@ -1,6 +1,6 @@
 // The project being worked on: its recording, clips, selection and export list.
 import { ClipList } from '../clips/index.js';
-import { ExportRun } from '../export/index.js';
+import { ExportRun, StillRun } from '../export/index.js';
 import { createRecording } from '../recording/index.js';
 import { applyEdit } from './edits.js';
 
@@ -61,6 +61,12 @@ export class OpenProject {
       .map((clip) => ({ ...clip, included: true, targets: clip.targets.filter(wanted) }));
     const run = new ExportRun({ recording: this.recording, folder: this.name, clips, fitSearch, output, onChange });
     return run.rows().length === 0 ? null : run;
+  }
+
+  // A PNG of the clip's square at a time in the recording, or null when the clip is gone.
+  stillRun({ clipId, time, encoder, output, onChange }) {
+    const clip = this.clips.clips().find(({ id }) => id === clipId);
+    return clip ? new StillRun({ recording: this.recording, folder: this.name, clip, time, encoder, output, onChange }) : null;
   }
 
   // The run's files take the place of the last export list.

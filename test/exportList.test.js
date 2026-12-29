@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canExport, canExportClip, formatSize, rowText } from '../src/ui/main/exportList.js';
+import { canExport, canExportClip, canExportStill, formatSize, rowText, rowWhat } from '../src/ui/main/exportList.js';
 import { limitText } from '../src/ui/main/destinationRow.js';
 import { words } from '../src/ui/words.js';
 
@@ -46,4 +46,13 @@ test('one clip is exported without its tick, but not without a destination, the 
 test('one limit is named once, two by format', () => {
   assert.equal(limitText({ formats: ['gif', 'mp4'], bytes: { gif: 5_000_000, mp4: 5_000_000 } }), 'up to 5 MB');
   assert.equal(limitText({ formats: ['gif', 'mp4'], bytes: { gif: 15_000_000, mp4: 50_000_000 } }), 'GIF up to 15 MB, MP4 up to 50 MB');
+});
+
+test('a PNG is named by its time, and waits for the tools and a running export', () => {
+  assert.equal(rowWhat({ destination: null, format: 'png', time: 65.5 }), 'PNG at 1:05.50');
+  assert.equal(rowWhat({ destination: 'x', format: 'gif' }), 'X, GIF');
+  const sheet = { missingTools: [], exports: { running: false } };
+  assert.equal(canExportStill(sheet), true);
+  assert.equal(canExportStill({ ...sheet, exports: { running: true } }), false);
+  assert.equal(canExportStill({ ...sheet, missingTools: ['ffmpeg'] }), false);
 });

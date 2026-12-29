@@ -10,6 +10,13 @@ function safe(text, fallback) {
 
 export const fileName = (clipName, destination, format) => `${safe(clipName, 'clip')}-${destination}.${format}`;
 
+// The time stands in it as minutes and seconds, since a colon cannot.
+export function stillName(clipName, seconds) {
+  const hundredths = Math.floor(seconds * 100 + 1e-6);
+  const rest = ((hundredths % 6000) / 100).toFixed(2).padStart(5, '0');
+  return `${safe(clipName, 'clip')}-${Math.floor(hundredths / 6000)}m${rest}s.png`;
+}
+
 // The same name again gets a number. A Mac takes capitals and accents written two ways as one name.
 export function tellApart(names) {
   const used = new Map();

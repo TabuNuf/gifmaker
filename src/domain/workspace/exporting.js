@@ -38,7 +38,7 @@ export class Exporting {
   // Runs on the clips as they are now; later edits wait for the next export.
   // `existing` is the answer for files already there: 'overwrite', 'skip', or null to ask.
   async start(open, { clipId = null, destination = null, existing = null } = {}) {
-    if (!open || this.running) return;
+    if (!open || this.running) return undefined;
     this.#question = null;
     const run = open.exportRun({
       clipId,
@@ -56,17 +56,30 @@ export class Exporting {
       this.#question = { open, id: this.#asked, clip: clipId, destination, files, total: run.rows().length };
       return this.#onChange();
     }
+    return this.#perform(open, run, { existing });
+  }
+
+  // One PNG of a clip at a time in the recording. A taken name gets a number, so nothing is asked.
+  async still(open, { clipId, time }) {
+    if (!open || this.running) return undefined;
+    this.#question = null;
+    const run = open.stillRun({ clipId, time, encoder: this.#encoder, output: this.#output, onChange: () => this.#moved() });
+    if (!run) return this.#onChange();
+    this.#run = run;
+    return this.#perform(open, run);
+  }
+
+  async #perform(open, run, choice) {
     open.listRun(run);
     this.#onStart();
     try {
-      await run.start({ existing });
+      await run.start(choice);
     } finally {
       this.#run = null;
       this.#onEnd();
       this.#moved();
       await this.#saving.flush();
     }
-    return undefined;
   }
 
   // Stops the run, or takes back the question.

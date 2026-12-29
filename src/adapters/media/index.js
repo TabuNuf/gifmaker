@@ -1,8 +1,8 @@
-// Adapter: reads recordings and makes GIF and MP4 files with ffmpeg and gifski.
+// Adapter: reads recordings and makes GIF, MP4 and PNG files with ffmpeg and gifski.
 import { createHash, randomUUID } from 'node:crypto';
 import { access, constants, mkdir, readdir, rename, rm, stat, utimes } from 'node:fs/promises';
 import { delimiter, join } from 'node:path';
-import { gifCommands, mp4Steps } from './commands.js';
+import { gifCommands, mp4Steps, pngCommand } from './commands.js';
 import { factsFrom, probeArgs } from './probe.js';
 import { atLowPriority, readOutput, runChain } from './processes.js';
 
@@ -95,9 +95,11 @@ export class MediaTools {
       this.#require('gifski');
       return runChain(start, gifCommands(job, this.#tools, part), signal);
     }
+    if (job.format === 'png') return runChain(start, [pngCommand(job, this.#tools, part)], signal);
     for (const step of mp4Steps(job, this.#tools, part, passLog)) {
       await runChain(start, [step], signal);
     }
+    return undefined;
   }
 
   // The oldest results go when together they pass the limit; the one just made stays.

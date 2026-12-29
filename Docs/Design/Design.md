@@ -201,6 +201,7 @@ All values are starting values, to be tuned on Tabu's own recordings. The order 
 - One Export button makes every file of every clip. Each clip can be left out with a tick box, "Include in Export".
 - **One clip on its own.** "Export clip" in the clip panel makes only the selected clip's files, whether or not it is ticked for the full export. It waits while another export runs, and its files take the place of the last export in the list.
 - **One destination on its own.** Each destination with a ticked file has an Export button beside its ticks. It makes only the selected clip's files for that site, by the same rules as Export clip.
+- **A PNG at the slider.** "Export PNG" in the clip panel saves the frame the video shows at the slider's position, cut to the selected clip's square. It has the recording's own pixels, never scaled. The slider may stand outside the clip's start and end, and the clip needs no destination. The file is named `<clip>-<time>.png`, such as `Jump-0m12.34s.png`. A name that is taken gets a number, and nothing is asked. It waits while another export runs, and takes the place of the last export in the list.
 - Files go to `Downloads/<project name>/`, named `<clip>-<destination>.gif` or `.mp4`. Two clips with the same name in one export are told apart by a number.
 - **Files that are already there.** When an export would make files whose names are already in the folder, it asks once, before anything is made: overwrite them, skip them, or cancel. Skip makes only the missing files and lists the others as skipped. An old file is replaced only when its new one is finished, so a failed or cancelled export leaves it. A name counts, not what is in the file: an edited clip asks too.
 - A list shows each file as waiting, working, done with its size, or failed with the reason. One failure does not stop the others.
@@ -229,6 +230,7 @@ Changes save by themselves. Deleting a project never touches the recording or ex
 
 ## Changelog
 
+- 2026-12-29: a PNG of the clip's square can be exported at the slider's position, asked by Tabu.
 - 2026-12-29: a clip's destinations are added one by one, in place of every site always being shown, asked by Tabu.
 - 2026-12-29: the lines between the window's areas can be dragged, and the sizes are kept, asked by Tabu.
 - 2026-12-29: one destination of a clip can be exported on its own, asked by Tabu.
