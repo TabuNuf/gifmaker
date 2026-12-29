@@ -91,3 +91,82 @@ body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
   background: var(--color-panel);
   cursor: auto;
 }
+
+.timeline { height: 100%; overflow-y: auto; scrollbar-gutter: stable; user-select: none; }
+.timeline::-webkit-scrollbar { width: var(--scrollbar); }
+.timeline::-webkit-scrollbar-thumb { border-radius: 5px; background: var(--color-edge); }
+.timeline-content { position: relative; min-height: 100%; touch-action: none; }
+.timeline-row {
+  display: grid;
+  grid-template-columns: var(--lead) minmax(0, 1fr);
+  align-items: center;
+  height: 28px;
+  scroll-margin-top: 20px;
+}
+.timeline-row.selected { background: var(--color-selected); }
+.ruler { position: sticky; top: 0; z-index: 2; height: 20px; background: var(--color-panel); border-bottom: 1px solid var(--color-line); }
+.track { position: relative; height: 100%; margin: 0 calc(var(--thumb) / 2); }
+.tick {
+  position: absolute;
+  bottom: 0;
+  padding-left: 3px;
+  border-left: 1px solid var(--color-edge);
+  color: var(--color-text-dim);
+  font-size: var(--font-small);
+  line-height: 16px;
+}
+.tick-last { transform: translateX(-100%); padding: 0 3px 0 0; border-left: 0; border-right: 1px solid var(--color-edge); }
+
+/* The right padding keeps the menu clear of a grip at the recording's start. */
+.row-lead { display: flex; align-items: center; gap: var(--space-1); min-width: 0; padding: 0 var(--space-4) 0 var(--space-1); }
+.row-lead .text-field { flex: 1; min-height: 24px; }
+.clip-name {
+  flex: 1;
+  min-width: 0;
+  min-height: 24px;
+  overflow: hidden;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.selected .clip-name { font-weight: 700; }
+.clip-length { color: var(--color-text-dim); font-size: var(--font-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.bar {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  min-width: 16px;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--space-1);
+  background: var(--color-raised);
+  cursor: grab;
+}
+.selected .bar { border: 2px solid var(--color-accent); }
+.bar-name {
+  display: block;
+  overflow: hidden;
+  padding: 0 var(--space-2);
+  font-size: var(--font-small);
+  line-height: 20px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* Grips reach outward, so a short bar can still be moved. */
+.grip { position: absolute; top: -1px; width: 24px; height: 24px; cursor: ew-resize; }
+.grip-start { right: calc(100% - 4px); }
+.grip-end { left: calc(100% - 4px); }
+.grip::before { content: ""; position: absolute; top: 3px; bottom: 3px; width: 4px; border-radius: 2px; background: var(--color-edge); }
+.selected .grip::before { background: var(--color-accent); }
+.grip-start::before { right: 2px; }
+.grip-end::before { left: 2px; }
+.track .status-chip { position: absolute; top: 4px; line-height: 18px; z-index: 1; }
+
+.timeline-hint { margin: var(--space-3) 0 0 var(--lead); color: var(--color-text-dim); }
+.playhead { position: absolute; top: 0; bottom: 0; z-index: 3; width: 2px; margin-left: -1px; background: var(--color-accent); pointer-events: none; }
