@@ -239,6 +239,8 @@ body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 .width-shares .button { min-height: 24px; padding: 0 var(--space-2); font-size: var(--font-small); }
 .width-shares .button[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-selected); font-weight: 600; }
 .destination-notes { font-size: var(--font-small); }
+.destination .select { padding: var(--space-1) 0; }
+.size-line { font-size: var(--font-small); font-variant-numeric: tabular-nums; }
 .destination-notes .note-warning { color: var(--color-warning); }
 .export-list { flex: none; max-height: 50%; overflow-y: auto; padding: var(--space-3); border-top: 1px solid var(--color-edge); }
 .section-head { display: flex; align-items: center; justify-content: space-between; min-height: var(--control-height); }

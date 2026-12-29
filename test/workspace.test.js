@@ -391,6 +391,7 @@ test('the sheets carry the results and the Steam page total, and a made file is 
   workspace.onChange(() => { changes += 1; });
   await act(workspace, ...one.slice(0, 2));
   assert.equal(sheet().steamPage, null);
+  assert.equal(sheet().ladder.length, 12);
   await act(workspace, ...one.slice(2));
   assert.equal(sheet().clips[0].targets[0].result.state, 'waiting');
   assert.deepEqual(sheet().steamPage, { bytes: 0, limit: 15_000_000, files: 1, pending: 1, over: false });

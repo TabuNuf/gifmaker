@@ -1,7 +1,7 @@
-// One site in the clip panel: its limits, a tick per format, the sound tick and what is wrong.
-import { tickBox } from '../components/index.js';
-import { words } from '../words.js';
-import { formatSize } from './exportList.js';
+// One site in the clip panel: its limits, ticks, the GIF's quality, the real sizes and what is wrong.
+import { select, tickBox } from '../components/index.js';
+import { formatSize, words } from '../words.js';
+import { pageLine, sizeLine, stepOptions } from './sizeLine.js';
 import { createWidthControl } from './widthControl.js';
 
 const make = (tag, className, parent) => {
@@ -10,6 +10,13 @@ const make = (tag, className, parent) => {
   return element;
 };
 
+function showLine(element, line) {
+  element.hidden = !line;
+  if (!line) return;
+  element.className = `size-line ${line.warning ? 'note-warning' : 'dim'}`;
+  element.textContent = line.text;
+}
+
 export function limitText({ formats, bytes }) {
   const sizes = formats.map((format) => bytes[format]);
   if (sizes.every((size) => size === sizes[0])) return words.panel.upTo(formatSize(sizes[0]));
@@ -17,7 +24,7 @@ export function limitText({ formats, bytes }) {
 }
 
 // `clipId()` names the clip the ticks belong to.
-export function createDestinationRow(destination, { send, clipId }) {
+export function createDestinationRow(destination, { send, clipId, ladder }) {
   const element = document.createElement('li');
   element.className = 'destination';
   make('span', 'destination-name', element).textContent = words.destinations[destination.id];
@@ -36,13 +43,24 @@ export function createDestinationRow(destination, { send, clipId }) {
     onChange: (on) => send({ type: 'setSound', id: clipId(), destination: destination.id, format: 'mp4', sound: on }),
   });
   ticks.append(sound);
+  // Built once, so a list that is open is not rebuilt under the pointer.
+  const quality = destination.formats.includes('gif') ? select({
+    label: words.sizes.quality,
+    options: stepOptions(ladder),
+    onChange: (step) => send({ type: 'setQuality', id: clipId(), destination: destination.id, quality: step ? Number(step) : null }),
+  }) : null;
+  const lines = new Map(destination.formats.map((format) => {
+    if (format === 'gif') element.append(quality);
+    return [format, make('p', '', element)];
+  }));
+  const page = destination.id === 'steam-store' ? make('p', '', element) : null;
   const width = createWidthControl(destination.id, { send });
-  element.append(width.element);
+  element.insertBefore(width.element, page);
   const notes = make('div', 'destination-notes', element);
 
   return {
     element,
-    update(clip, hasSound) {
+    update(clip, { hasSound, steamPage }) {
       const mine = clip.targets.filter((target) => target.destination === destination.id);
       for (const [format, box] of formats) box.input.checked = mine.some((target) => target.format === format);
       const mp4 = mine.find((target) => target.format === 'mp4');
@@ -50,6 +68,19 @@ export function createDestinationRow(destination, { send, clipId }) {
       sound.hidden = !mp4 || !hasSound || clip.loop.direction === 'bounce';
       sound.input.checked = Boolean(mp4?.sound);
       width.update(clip, mine);
+      const gif = mine.find((target) => target.format === 'gif');
+      if (quality) {
+        quality.hidden = !gif;
+        const step = String(gif?.quality ?? '');
+        if (quality.input.value !== step) quality.input.value = step;
+      }
+      for (const [format, line] of lines) {
+        const target = mine.find((each) => each.format === format);
+        const said = target && sizeLine(target, { destination, ladder });
+        // With both ticked, each line says which file it is.
+        showLine(line, said && mine.length > 1 ? { ...said, text: words.sizes.named(words.formats[format], said.text) } : said);
+      }
+      if (page) showLine(page, pageLine(steamPage));
       const problems = [...new Set(mine.flatMap((target) => target.problems))]
         .map((key) => ['note-warning', words.problems[key]]);
       const narrow = mine.find((target) => target.narrower !== null);

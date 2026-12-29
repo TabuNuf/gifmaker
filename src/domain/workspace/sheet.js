@@ -76,6 +76,7 @@ export function buildMainSheet({ recording, recordingId, clips, selected, notice
     steamPage: steamPage(clips, resultOf),
     selected,
     destinations: PANEL,
+    ladder,
     notice,
     missingTools,
     opening,

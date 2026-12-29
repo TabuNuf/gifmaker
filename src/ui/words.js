@@ -1,4 +1,19 @@
 // Every word the pages show. Plain and short: what happened and what to do.
+
+// 1 MB is 1,000,000 bytes, as the limits count it.
+export function formatSize(bytes) {
+  if (bytes < 100_000) return `${Math.max(Math.round(bytes / 1000), 1)} kB`;
+  return `${Number((bytes / 1_000_000).toFixed(1))} MB`;
+}
+
+// "3.2 of 5 MB": the unit is said once when both share it.
+export function ofLimit(bytes, limit) {
+  const most = formatSize(limit);
+  const unit = most.slice(most.indexOf(' '));
+  const reached = bytes ? formatSize(bytes) : `0${unit}`;
+  return `${reached.endsWith(unit) ? reached.slice(0, -unit.length) : reached} of ${most}`;
+}
+
 export const words = Object.freeze({
   main: Object.freeze({
     open: 'Open',
@@ -94,6 +109,20 @@ export const words = Object.freeze({
     share: (percent) => `${percent}%`,
     full: 'Full',
     narrower: (width) => `The square is ${width} px wide, so the file stays that narrow.`,
+  }),
+  sizes: Object.freeze({
+    quality: 'Quality',
+    automatic: 'Automatic',
+    step: (number, rate, quality) => `${number}: ${rate} fps, quality ${quality}`,
+    narrowed: (step, percent) => `${step}, ${percent}% wide`,
+    settings: (size, rate, quality) => `${size}, ${rate} fps, quality ${quality}`,
+    working: 'Working out the size...',
+    over: (size, limit) => `${size}, over the limit of ${limit}.`,
+    named: (format, text) => `${format}: ${text}`,
+    page: (total, pending) => [
+      `Page total ${total}${pending ? `, ${pending === 1 ? '1 file' : `${pending} files`} not ready` : ''}.`,
+      'Screenshots count too.',
+    ].join(' '),
   }),
   loop: Object.freeze({
     title: 'Loop',

@@ -1,6 +1,8 @@
 // Every file of the running or last export, with its state and size. Also the sizes and rules around it.
 import { button, statusChip } from '../components/index.js';
-import { words } from '../words.js';
+import { formatSize, words } from '../words.js';
+
+export { formatSize };
 
 const make = (tag, className, parent) => {
   const element = parent.appendChild(document.createElement(tag));
@@ -8,12 +10,6 @@ const make = (tag, className, parent) => {
   return element;
 };
 const KINDS = { waiting: 'info', working: 'info', done: 'done', doesNotFit: 'warning', failed: 'failure', cancelled: 'info' };
-
-// 1 MB is 1,000,000 bytes, as the limits count it.
-export function formatSize(bytes) {
-  if (bytes < 100_000) return `${Math.max(Math.round(bytes / 1000), 1)} kB`;
-  return `${Number((bytes / 1_000_000).toFixed(1))} MB`;
-}
 
 export const canExport = ({ clips, missingTools }) => (
   missingTools.length === 0 && clips.some((clip) => clip.included && clip.targets.length > 0));

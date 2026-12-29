@@ -42,7 +42,7 @@ export function createClipPanel({ send }) {
     update(sheet) {
       // The table of sites never changes, so its rows are built once.
       rows ??= sheet.destinations.map((destination) => {
-        const row = createDestinationRow(destination, { send, clipId: () => clip.id });
+        const row = createDestinationRow(destination, { send, clipId: () => clip.id, ladder: sheet.ladder });
         list.append(row.element);
         return row;
       });
@@ -61,7 +61,7 @@ export function createClipPanel({ send }) {
       times.textContent = clip.playedSeconds === length ? line : words.panel.playing(line, formatLength(clip.playedSeconds));
       loop.update(clip);
       include.input.checked = clip.included;
-      for (const row of rows) row.update(clip, sheet.recording.hasSound);
+      for (const row of rows) row.update(clip, { hasSound: sheet.recording.hasSound, steamPage: sheet.steamPage });
     },
   };
 }
