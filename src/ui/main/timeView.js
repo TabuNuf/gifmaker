@@ -21,6 +21,21 @@ export const panBy = ({ from, span }, delta, seconds) => view(from + delta, span
 // The clip with a quarter of its length free on each side.
 export const fitTo = (start, end, seconds) => view(start - (end - start) / 4, (end - start) * 1.5, seconds);
 
+export const zoomLimits = ({ span }, seconds) => ({
+  closest: span <= Math.min(MIN_SPAN, seconds) + 1e-9,
+  widest: span >= seconds - 1e-9,
+});
+
+// A video stops a little off the time it is sent to, so the edge has 10 ms of room.
+export const inView = ({ from, span }, time) => time >= from - 0.01 && time <= from + span + 0.01;
+
+// The same view while `time` is in it. Else it stands a tenth in from the side it came from.
+export function follow(current, time, seconds) {
+  if (inView(current, time)) return current;
+  const place = time > current.from ? 0.1 : 0.9;
+  return view(time - place * current.span, current.span, seconds);
+}
+
 // The part of a bar the view shows, in shares of its width, or null when none of it does.
 export function placeBar({ start, end }, { from, span }) {
   const left = (start - from) / span;

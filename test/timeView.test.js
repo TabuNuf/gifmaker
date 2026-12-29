@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fitTo, panBy, placeBar, whole, zoomAt } from '../src/ui/main/timeView.js';
+import { fitTo, follow, inView, panBy, placeBar, whole, zoomAt, zoomLimits } from '../src/ui/main/timeView.js';
 
 test('zooming keeps the time under the pointer in its place', () => {
   const all = whole(1860);
@@ -36,4 +36,21 @@ test('a bar is placed by the part of it in view', () => {
   assert.deepEqual(placeBar({ start: 0, end: 30 }, view), { left: 0, width: 1, cutStart: true, cutEnd: true });
   assert.equal(placeBar({ start: 2, end: 10 }, view), null);
   assert.equal(placeBar({ start: 20, end: 25 }, view), null);
+});
+
+test('the view follows a playhead that leaves it, a tenth in from where it came', () => {
+  const view = { from: 100, span: 10 };
+  assert.equal(follow(view, 105, 1860), view);
+  assert.equal(follow(view, 110, 1860), view);
+  assert.equal(follow(view, 99.995, 1860), view);
+  assert.deepEqual(follow(view, 110.5, 1860), { from: 109.5, span: 10 });
+  assert.deepEqual(follow(view, 99, 1860), { from: 90, span: 10 });
+  assert.deepEqual(follow(view, 1859.9, 1860), { from: 1850, span: 10 });
+  assert.equal(inView(view, 120), false);
+});
+
+test('the ends of the zoom are known', () => {
+  assert.deepEqual(zoomLimits(whole(60), 60), { closest: false, widest: true });
+  assert.deepEqual(zoomLimits({ from: 0, span: 2 }, 60), { closest: true, widest: false });
+  assert.deepEqual(zoomLimits(whole(1.5), 1.5), { closest: true, widest: true });
 });

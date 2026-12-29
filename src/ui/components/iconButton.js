@@ -2,6 +2,8 @@
 const SHAPES = {
   play: 'M4 2l10 6-10 6z',
   pause: 'M3 2h4v12H3zM9 2h4v12H9z',
+  minus: 'M2 7h12v2H2z',
+  plus: 'M2 7h5V2h2v5h5v2H9v5H7V9H2z',
 };
 
 function picture(name) {

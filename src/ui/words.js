@@ -18,6 +18,12 @@ export const words = Object.freeze({
     rename: 'Rename',
     duplicate: 'Duplicate',
     delete: 'Delete',
+    zoomOut: 'Zoom out',
+    zoomIn: 'Zoom in',
+    whole: 'Whole',
+    wholeHint: 'Show the whole recording',
+    fitClip: 'Clip',
+    fitClipHint: 'Zoom to the selected clip',
     empty: 'Draw a square on the video to make a clip.',
   }),
   destinations: Object.freeze({

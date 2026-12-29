@@ -2,7 +2,8 @@
 import { words } from '../words.js';
 import { formatTime } from './time.js';
 import { createRow } from './timelineBar.js';
-import { panBy, whole, zoomAt } from './timeView.js';
+import { createTimelineZoom } from './timelineZoom.js';
+import { inView } from './timeView.js';
 import { dragBar, share, tickStep, ticks, timeAt } from './timeScale.js';
 
 const make = (className, parent) => {
@@ -15,7 +16,12 @@ export function createTimeline({ send, seek, time }) {
   const element = make('timeline', document.createDocumentFragment());
   const content = make('timeline-content', element);
   const ruler = make('timeline-row ruler', content);
-  make('row-lead', ruler);
+  const zoom = createTimelineZoom({
+    time,
+    selected: () => sheet.clips.find((clip) => clip.id === sheet.selected),
+    onChange: redraw,
+  });
+  ruler.append(zoom.element);
   const scale = make('track', ruler);
   const list = make('rows', content);
   const hint = make('timeline-hint', content);
@@ -24,22 +30,28 @@ export function createTimeline({ send, seek, time }) {
 
   const rows = new Map();
   let sheet = null;
-  let view = null;
+  let shownTime = 0;
   let drag = null;
   let frame = 0;
 
   const seconds = () => sheet.recording.seconds;
-  const at = (event) => timeAt(event.clientX - scale.getBoundingClientRect().left, scale.clientWidth, view);
+  const at = (event) => timeAt(event.clientX - scale.getBoundingClientRect().left, scale.clientWidth, zoom.view());
 
   function movePlayhead() {
     if (!sheet?.recording) return;
+    // The view follows a time that has changed, unless something is dragged.
+    const moved = time() !== shownTime;
+    shownTime = time();
+    if (moved && !drag) zoom.follow();
+    const view = zoom.view();
     const place = share(time(), view);
-    playhead.hidden = place < 0 || place > 1;
+    playhead.hidden = !inView(view, time());
     playhead.style.left = `calc(var(--lead) + var(--thumb) / 2 + (100% - var(--lead) - var(--thumb)) * ${place})`;
   }
 
   function mark() {
     if (!sheet?.recording) return;
+    const view = zoom.view();
     const fine = tickStep(view.span, scale.clientWidth) < 1;
     scale.replaceChildren(...ticks(view, scale.clientWidth).map((each) => {
       const tick = document.createElement('span');
@@ -54,11 +66,10 @@ export function createTimeline({ send, seek, time }) {
 
   function showRow(clip) {
     const times = drag?.id === clip.id ? drag.times : undefined;
-    rows.get(clip.id).update(clip, { selected: clip.id === sheet.selected, view, times });
+    rows.get(clip.id).update(clip, { selected: clip.id === sheet.selected, view: zoom.view(), times });
   }
 
-  function setView(next) {
-    view = next;
+  function redraw() {
     mark();
     sheet.clips.forEach(showRow);
     movePlayhead();
@@ -102,7 +113,7 @@ export function createTimeline({ send, seek, time }) {
       if (Math.abs(event.clientX - drag.x) < 3) return;
       content.setPointerCapture(drag.pointer);
     }
-    const delta = ((event.clientX - drag.x) / scale.clientWidth) * view.span;
+    const delta = ((event.clientX - drag.x) / scale.clientWidth) * zoom.view().span;
     drag.times = dragBar(drag.base, drag.part, delta, seconds());
     showRow(sheet.clips.find((each) => each.id === drag.id));
     showEdge(drag);
@@ -121,17 +132,17 @@ export function createTimeline({ send, seek, time }) {
   });
   // A pinch arrives as a wheel with ctrlKey. A plain wheel is left to scroll the rows.
   element.addEventListener('wheel', (event) => {
-    const zoom = event.ctrlKey || event.metaKey;
+    const pinch = event.ctrlKey || event.metaKey;
     const sideways = event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY);
-    if (!view || (!zoom && !sideways)) return;
+    if (!sheet?.recording || (!pinch && !sideways)) return;
     event.preventDefault();
     // A view that moves under a drag would make the bar jump.
     if (drag) return;
-    if (zoom) {
+    if (pinch) {
       const step = Math.min(Math.max(event.deltaY, -50), 50);
-      setView(zoomAt(view, Math.exp(-step / 100), at(event), seconds()));
+      zoom.zoomAt(Math.exp(-step / 100), at(event));
     } else {
-      setView(panBy(view, ((event.deltaX || event.deltaY) / scale.clientWidth) * view.span, seconds()));
+      zoom.pan(((event.deltaX || event.deltaY) / scale.clientWidth) * zoom.view().span);
     }
   }, { passive: false });
   new ResizeObserver(mark).observe(scale);
@@ -143,7 +154,7 @@ export function createTimeline({ send, seek, time }) {
       const opened = next.recording.id !== sheet?.recording?.id;
       const reselected = next.selected !== sheet?.selected;
       sheet = next;
-      if (opened) view = whole(seconds());
+      if (opened) zoom.open(seconds());
       for (const [id, row] of rows) {
         if (opened || !sheet.clips.some((clip) => clip.id === id)) {
           row.element.remove();
@@ -159,6 +170,7 @@ export function createTimeline({ send, seek, time }) {
         showRow(clip);
       });
       hint.hidden = sheet.clips.length > 0;
+      zoom.refresh();
       if (opened) mark();
       if (reselected) rows.get(sheet.selected)?.element.scrollIntoView({ block: 'nearest' });
       movePlayhead();
