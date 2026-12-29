@@ -91,3 +91,16 @@ test('saves of one project run one at a time, and the newest wins', async () => 
   await Promise.all([library.save(project), library.save({ ...project, name: 'second' })]);
   assert.deepEqual(written, ['first', 'second']);
 });
+
+test('a moved recording is pointed to in every project made of it, and their dates stay', async () => {
+  const { library, make } = setUp();
+  const first = await make();
+  await make();
+  const other = await make({ ...recording, path: '/v/other.mp4' });
+  const before = (await library.list()).map(({ changed }) => changed);
+  await library.relink(recording.path, '/w/Boss fight.mp4');
+  const after = await library.list();
+  assert.deepEqual(after.map(({ changed }) => changed), before);
+  assert.deepEqual(after.map(({ recording: { path } }) => path), ['/v/other.mp4', '/w/Boss fight.mp4', '/w/Boss fight.mp4']);
+  assert.deepEqual([(await library.open(first.id)).name, (await library.open(other.id)).name], ['Boss fight', 'other']);
+});

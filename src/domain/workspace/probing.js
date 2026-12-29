@@ -24,3 +24,10 @@ export async function probeSaved(encoder, { id, recording: saved }) {
   if (!sameMedia(saved, recording)) throw refuse('recording.different', about);
   return recording;
 }
+
+// The file chosen for a recording that has moved, or the reason it will not do.
+export async function probeChosen(encoder, { id, recording: saved }, path) {
+  const recording = await probe(encoder, path);
+  if (!sameMedia(saved, recording)) throw refuse('recording.different', { id, name: fileName(saved.path) });
+  return recording;
+}

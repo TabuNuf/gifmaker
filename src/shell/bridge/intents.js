@@ -15,6 +15,7 @@ const INTENTS = {
   chooseRecording: {},
   showExport: { row: id },
   openPreview: { id },
+  findRecording: { id },
   // Passed on to the workspace.
   open: { path: text },
   openProject: { id },

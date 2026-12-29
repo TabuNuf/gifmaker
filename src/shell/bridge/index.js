@@ -22,6 +22,7 @@ export class Bridge {
     if (!intent) return false;
     if (intent.type === 'ready') this.#send();
     else if (intent.type === 'chooseRecording') await this.#choose();
+    else if (intent.type === 'findRecording') await this.#find(intent.id);
     else if (intent.type === 'showExport') this.#show(intent.row);
     else if (intent.type === 'openPreview') await this.#preview(intent.id);
     else await this.#workspace.apply(intent);
@@ -31,6 +32,12 @@ export class Bridge {
   async #choose() {
     const path = await this.#chooseFile();
     if (path) await this.#workspace.apply({ type: 'open', path });
+  }
+
+  // The path of a moved recording comes from the file picker, never from a page.
+  async #find(id) {
+    const path = await this.#chooseFile();
+    if (path) await this.#workspace.apply({ type: 'relinkProject', id, path });
   }
 
   async #preview(id) {

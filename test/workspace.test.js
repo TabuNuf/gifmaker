@@ -303,3 +303,41 @@ test('a project from the list gets another one on its recording', async () => {
   await workspace.flush();
   assert.deepEqual(sheet().projects.map(({ name }) => name), ['a 2', 'a']);
 });
+
+// A recording folder where only what is listed exists.
+function disk(there) {
+  return async (path) => {
+    if (!there[path]) throw Object.assign(new Error(), { key: 'recording.missing' });
+    return { path, ...there[path] };
+  };
+}
+
+test('a moved recording is found again and the project opens with its clips', async () => {
+  const there = { '/a.mp4': facts };
+  const { workspace, store, sheet } = setUp({ probe: disk(there) });
+  await act(workspace, { type: 'open', path: '/a.mp4' }, ticked[0], { type: 'newProject' }, { type: 'showProjects' });
+  delete there['/a.mp4'];
+  there['/short.mp4'] = { ...facts, seconds: 59.8 };
+  there['/moved.mp4'] = { ...facts, seconds: 60.05 };
+  await act(workspace, { type: 'openProject', id: 'p1' });
+  assert.equal(sheet().notice.key, 'recording.moved');
+  await act(workspace, { type: 'relinkProject', id: 'p1', path: '/short.mp4' });
+  assert.deepEqual([sheet().notice, sheet().recording], [{ key: 'recording.different', id: 'p1', name: 'a.mp4' }, null]);
+  await act(workspace, { type: 'relinkProject', id: 'p1', path: '/moved.mp4' });
+  await workspace.flush();
+  assert.deepEqual([sheet().notice, sheet().recording.path, names(sheet)], [null, '/moved.mp4', ['Jump']]);
+  assert.deepEqual([...store.files.values()].map((text) => JSON.parse(text).recording.path), ['/moved.mp4', '/moved.mp4']);
+});
+
+test('the open project keeps the new place when another one of its recording is found', async () => {
+  const there = { '/a.mp4': facts };
+  const { workspace, store, sheet } = setUp({ probe: disk(there) });
+  await act(workspace, { type: 'open', path: '/a.mp4' }, { type: 'newProject' });
+  delete there['/a.mp4'];
+  there['/b.mp4'] = facts;
+  await act(workspace, ticked[0], { type: 'relinkProject', id: 'p1', path: '/b.mp4' });
+  await workspace.flush();
+  assert.equal(sheet().project.id, 'p1');
+  assert.deepEqual([...store.files.values()].map((text) => JSON.parse(text)).map(({ recording, clips }) => [recording.path, clips.length]),
+    [['/b.mp4', 0], ['/b.mp4', 1]]);
+});

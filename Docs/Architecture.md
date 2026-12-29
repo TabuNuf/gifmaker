@@ -66,7 +66,7 @@ It has its own test, which feeds it a forbidden import and expects a failure.
 | `squares` | Games and their saved squares | `SquareLibrary` | |
 | `fit` | The quality ladder, the search over it, and the size estimate from samples | `FitSearch`, `estimate` | An `Encoder` |
 | `export` | Which files to make, their names, and the queue that makes them | `ExportRun` | `FitSearch`, an `Output` |
-| `projects` | The saved projects: make, list, rename, delete, and turn an open project into plain data and back | `ProjectLibrary` | A `Store` |
+| `projects` | The saved projects: make, list, rename, delete, point at a moved recording, and check what is read | `ProjectLibrary` | A `Store` |
 | `workspace` | The facade: every intent, the open project, the sheets, and events | `Workspace` | The `Encoder`, the `Output`, the `ProjectLibrary`, the names of missing tools. It makes the clip list, the fit search and each export run itself |
 | `media` | Reads a recording's facts, makes GIF and MP4 files, runs and stops the tools | `MediaTools` | Tool paths, the cache folder, a function that starts a process |
 | `store` | Projects as JSON files, one each, written whole or not at all. Games come with saved squares | `JsonStore` | The data folder |
@@ -137,6 +137,7 @@ classDiagram
     +list()
     +create(recording)
     +latestFor(path)
+    +relink(from, to)
     +open(id)
     +save(project)
     +rename(id, name)

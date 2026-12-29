@@ -4,10 +4,10 @@
 // cannot be opened, or a project that cannot be saved, leaves the open one as it was.
 import { FitSearch } from '../fit/index.js';
 import { OpenProject } from './openProject.js';
-import { probe, probeSaved, refuse, sameMedia } from './probing.js';
+import { probe, probeChosen, probeSaved, refuse, sameMedia } from './probing.js';
 import { Saving } from './saving.js';
 import { Shelf } from './shelf.js';
-import { buildMainSheet, buildPreviewSheet } from './sheet.js';
+import { buildMainSheet, buildPreviewSheet, fileName } from './sheet.js';
 
 export class Workspace {
   #encoder;
@@ -92,6 +92,8 @@ export class Workspace {
       case 'showProjects': return this.#showProjects();
       case 'renameProject': return this.#renameProject(intent);
       case 'removeProject': return this.#removeProject(intent.id);
+      // Only the shell sends this one, with a path the user chose.
+      case 'relinkProject': return this.#relinkProject(intent);
       case 'startExport': return this.startExport();
       case 'cancelExport': return this.cancelExport();
       default: return this.#edit(intent);
@@ -203,6 +205,21 @@ export class Workspace {
     await this.#library.remove(id).catch(() => { this.#notice = { key: 'project.notRemoved' }; });
     await this.#refresh();
     return this.#changed();
+  }
+
+  async #relinkProject({ id, path }) {
+    return this.#switchTo(async () => {
+      const saved = await this.#load(id);
+      const recording = await probeChosen(this.#encoder, saved, path);
+      this.#refuseWhileExporting();
+      const from = saved.recording.path;
+      // The open project is saved again later, so it has to know the new place too.
+      if (this.#open?.recording.path === from) this.#open.moveRecording(path);
+      await this.#library.relink(from, path).catch(() => {
+        throw refuse('project.notRelinked', { id, name: fileName(from) });
+      });
+      return { recording, project: () => this.#load(id) };
+    });
   }
 
   async #load(id) {

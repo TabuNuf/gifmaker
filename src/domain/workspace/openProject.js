@@ -1,6 +1,7 @@
 // The project being worked on: its recording, clips, selection and export list.
 import { ClipList } from '../clips/index.js';
 import { ExportRun } from '../export/index.js';
+import { createRecording } from '../recording/index.js';
 import { applyEdit } from './edits.js';
 
 export class OpenProject {
@@ -18,6 +19,11 @@ export class OpenProject {
     this.clips.restore(project.clips);
     this.selected = null;
     this.#rows = project.exports;
+  }
+
+  // The same video at another place.
+  moveRecording(path) {
+    this.recording = createRecording({ ...this.recording, path });
   }
 
   selectedClip() {

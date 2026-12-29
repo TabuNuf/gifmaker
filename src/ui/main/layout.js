@@ -14,6 +14,12 @@ export function createLayout({ send }) {
   notes.setAttribute('role', 'status');
   const missing = make('p', 'note note-warning', notes);
   const notice = make('p', 'note note-warning', notes);
+  const reasonText = make('span', '', notice);
+  // The project whose recording the notice is about.
+  let lost = null;
+  const find = button({ label: words.projects.find, onClick: () => send({ type: 'findRecording', id: lost }) });
+  find.classList.add('note-action');
+  notice.append(find);
 
   const projects = createProjectsPage({ send });
   document.body.append(projects.element);
@@ -59,7 +65,11 @@ export function createLayout({ send }) {
       const { recording, notice: reason, missingTools, opening } = sheet;
       const formulae = [...new Set(missingTools.map((tool) => (tool === 'ffprobe' ? 'ffmpeg' : tool)))];
       say(missing, missingTools.length ? words.missing(missingTools, formulae) : '');
-      say(notice, reason ? words.notices[reason.key] ?? words.notices['recording.unreadable'] : '');
+      const text = reason ? words.notices[reason.key] ?? words.notices['recording.unreadable'] : '';
+      say(reasonText, typeof text === 'function' ? text(reason.name) : text);
+      notice.hidden = !reason;
+      lost = reason?.id ?? null;
+      find.hidden = !lost;
       projects.update(sheet);
       app.hidden = !recording;
       // A name being typed is left alone while it is still the same project's.

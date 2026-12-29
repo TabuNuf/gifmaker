@@ -97,3 +97,13 @@ test('the project intents take an id and a name, and nothing else', async () => 
     assert.equal(await bridge.receive(message), false);
   }
 });
+
+test('a moved recording is chosen in the file picker, and a page cannot name it itself', async () => {
+  const some = setUp({ chosen: '/b.mp4' });
+  assert.equal(await some.bridge.receive({ type: 'findRecording', id: 'a' }), true);
+  assert.deepEqual(some.seen.applied, [{ type: 'relinkProject', id: 'a', path: '/b.mp4' }]);
+  assert.equal(await some.bridge.receive({ type: 'findRecording', id: 'a', path: '/x.mp4' }), false);
+  const none = setUp();
+  await none.bridge.receive({ type: 'findRecording', id: 'a' });
+  assert.deepEqual(none.seen.applied, []);
+});

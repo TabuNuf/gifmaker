@@ -96,11 +96,14 @@ export class ProjectLibrary {
   }
 
   rename(id, name) {
-    return this.#after(id, async () => {
-      const data = await this.#store.loadProject(id);
-      if (!checked(data)) throw Object.assign(new Error('project.unreadable'), { key: 'project.unreadable' });
-      await this.#store.saveProject({ ...data, name, changed: this.#now() });
-    });
+    return this.#rewrite(id, (data) => ({ ...data, name, changed: this.#now() }));
+  }
+
+  // Points every project made of the file at `from` to where it is now. Their dates stay.
+  async relink(from, to) {
+    const theirs = (await this.list()).filter(({ recording }) => recording.path === from);
+    await Promise.all(theirs.map(({ id }) => this.#rewrite(id, (data) => (
+      { ...data, recording: { ...data.recording, path: to } }))));
   }
 
   remove(id) {
@@ -110,6 +113,15 @@ export class ProjectLibrary {
   // Resolves when nothing is being written.
   async settled() {
     await Promise.allSettled([...this.#writes.values()]);
+  }
+
+  // Changes a project's file and keeps the rest of it as it is.
+  #rewrite(id, change) {
+    return this.#after(id, async () => {
+      const data = await this.#store.loadProject(id);
+      if (!checked(data)) throw Object.assign(new Error('project.unreadable'), { key: 'project.unreadable' });
+      await this.#store.saveProject(change(data));
+    });
   }
 
   // Writes to one project never run at the same time and keep their order.
