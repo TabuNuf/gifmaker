@@ -90,11 +90,11 @@ export class MediaTools {
       .map((name) => rm(join(this.#folder, name), { force: true })));
   }
 
-  async #key({ recording, crop, start, end, format, size, settings, sound }) {
+  async #key({ recording, crop, start, end, format, size, settings, sound, loop }) {
     const { size: bytes, mtimeMs } = await stat(recording.path).catch((cause) => {
       throw Object.assign(new Error('recording.gone', { cause }), { key: 'recording.gone' });
     });
-    const facts = [recording.path, bytes, mtimeMs, crop, start, end, format, size, settings, sound];
+    const facts = [recording.path, bytes, mtimeMs, crop, start, end, format, size, settings, sound, loop];
     return createHash('sha256').update(JSON.stringify(facts)).digest('hex').slice(0, 32);
   }
 

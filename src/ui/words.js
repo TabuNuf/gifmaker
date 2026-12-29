@@ -45,6 +45,7 @@ export const words = Object.freeze({
     tooManyFrames: 'Too many frames',
     tooManyPixels: 'Too many pixels',
     tooSlow: 'Frame rate too low',
+    tooLongToBounce: 'Too long to turn back',
   }),
   problems: Object.freeze({
     tooLong: 'The clip is longer than the site takes. Shorten it.',
@@ -52,6 +53,7 @@ export const words = Object.freeze({
     tooManyFrames: 'The GIF would have more frames than the site takes. Shorten the clip or use MP4.',
     tooManyPixels: 'The GIF would have more pixels than the site takes. Shorten the clip or use MP4.',
     tooSlow: 'The recording has fewer frames per second than the site takes. Record at a higher rate.',
+    tooLongToBounce: 'Back and forth takes clips up to 15 seconds. Shorten the clip or play it forward.',
   }),
   formats: Object.freeze({ gif: 'GIF', mp4: 'MP4' }),
   panel: Object.freeze({
@@ -91,6 +93,7 @@ export const words = Object.freeze({
     'encoder.failed': 'The video tool stopped with an error. Export again.',
     'tool.missing': 'A video tool is missing. Install it, then restart GifMaker.',
     'recording.gone': 'The recording is no longer there. Put it back or open it again.',
+    'loop.tooLong': 'Back and forth takes clips up to 15 seconds. Shorten the clip or play it forward.',
     'export.failed': 'The file could not be saved. Check the Downloads folder, then export again.',
   }),
   notices: Object.freeze({

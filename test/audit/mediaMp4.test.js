@@ -23,3 +23,19 @@ test('an MP4 keeps the sound in step when asked, and two passes stay under the s
   assert.ok(small.bytes < (videoBitrate * 4 / 8) * 1.1, String(small.bytes));
   assert.equal((await readdir(join(folder, 'cache', 'results'))).length, 2);
 });
+
+test('an MP4 played back and forth is twice as long without sound, in both ways of making it', async (t) => {
+  const folder = await scratchFolder(t);
+  const { tools, media } = await realMedia(folder);
+  const recording = await media.probe(await makeVideo(tools, join(folder, 'game.mp4'), { seconds: 3 }));
+  const job = {
+    recording, crop: { x: 0, y: 0, width: 640, height: 360 }, start: 0.5, end: 2.5, format: 'mp4',
+    size: { width: 320, height: 180 }, sound: true, loop: { plays: 0, direction: 'bounce' },
+  };
+  for (const settings of [{ mode: 'quality', framesPerSecond: 60 }, { mode: 'size', videoBitrate: 600000, framesPerSecond: 60 }]) {
+    const { video, audio } = await describe(tools, (await media.encode({ ...job, settings })).file);
+    assert.equal(audio, undefined);
+    // 120 frames out and 119 back: the turning frame shows once.
+    assert.equal(Number(video.nb_read_frames), 239);
+  }
+});

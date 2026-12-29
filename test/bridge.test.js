@@ -47,6 +47,15 @@ test('a width is a number or null', async () => {
   for (const width of ['524', NaN, undefined]) assert.equal(await bridge.receive({ ...intent, width }), false);
 });
 
+test('a loop takes only its own values', async () => {
+  const { bridge } = setUp();
+  const intent = { type: 'setLoop', id: 'a', plays: 3, direction: 'bounce' };
+  assert.equal(await bridge.receive(intent), true);
+  for (const changes of [{ plays: 4 }, { plays: '3' }, { direction: 'back' }]) {
+    assert.equal(await bridge.receive({ ...intent, ...changes }), false);
+  }
+});
+
 test('choosing a file opens it, and choosing none does nothing', async () => {
   const some = setUp({ chosen: '/a.mp4' });
   await some.bridge.receive({ type: 'chooseRecording' });

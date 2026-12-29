@@ -66,6 +66,21 @@ test('a destination takes its own width, and keeps it through other ticks', asyn
   assert.deepEqual([...new Set(jobs.map((job) => `${job.format} ${job.size.width}`))], ['gif 524', 'mp4 524']);
 });
 
+test('a loop belongs to its clip and is checked against the doubled time', async () => {
+  const { workspace, jobs, sheet } = setUp();
+  await act(workspace, { type: 'open', path: '/a.mp4' },
+    ...['A', 'B'].map((name) => ({ type: 'addClip', name, square, start: 0 })),
+    { type: 'trimClip', id: 'clip-1', start: 0, end: 16 },
+    { type: 'setTarget', id: 'clip-1', destination: 'steam-store', format: 'gif', on: true },
+    { type: 'setLoop', id: 'clip-1', plays: 3, direction: 'bounce' });
+  assert.deepEqual(sheet().clips.map(({ loop, playedSeconds }) => [loop.plays, loop.direction, playedSeconds]),
+    [[3, 'bounce', 32], [0, 'forward', 5]]);
+  assert.deepEqual(sheet().clips[0].targets[0].problems, ['tooLong', 'tooLongToBounce']);
+  await act(workspace, { type: 'startExport' });
+  assert.equal(sheet().exports.rows[0].reason, 'loop.tooLong');
+  assert.deepEqual(jobs, []);
+});
+
 test('edits during an export do not reach it, and another recording is refused', async () => {
   let release;
   const { workspace, placed, sheet } = setUp({ encode: () => new Promise((done) => { release = () => done({ file: '/c', bytes: 1 }); }) });

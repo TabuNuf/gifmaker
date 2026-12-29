@@ -3,6 +3,7 @@
 // Output, given to ExportRun:
 //   place(file, folder, name) -> Promise<path>: puts the finished file in `folder`, under `name` or the
 //   next free one; `folder` is the recording's name without extension, `name` like `boss-x.gif`.
+import { tooLongToBounce } from '../clips/index.js';
 import { findDestination } from '../destinations/index.js';
 import { fileName, folderName } from './names.js';
 
@@ -72,6 +73,7 @@ export class ExportRun {
     try {
       // A listener may have cancelled when the row turned to working.
       signal.throwIfAborted();
+      if (tooLongToBounce(clip)) return { state: 'failed', reason: 'loop.tooLong' };
       const result = await this.#fitSearch.run({ recording: this.#recording, clip, target, signal });
       signal.throwIfAborted();
       if (!result.fits) return { state: 'doesNotFit', bytes: result.bytes };

@@ -68,6 +68,29 @@ test('the same job is made once, and a changed one again', async (t) => {
   assert.equal(calls.length, 4);
 });
 
+test('the loop sets gifski\'s repeat, turns the picture around, and is part of the cache key', async (t) => {
+  const { media, job, calls } = await setUp(t, gifOnly);
+  for (const plays of [0, 1, 3]) await media.encode({ ...job, loop: { plays, direction: 'forward' } });
+  await media.encode({ ...job, loop: { plays: 3, direction: 'bounce' } });
+  const gifski = calls.filter((call) => call.tool.endsWith('gifski')).map((call) => call.args);
+  assert.deepEqual(gifski.map((args) => args.find((each) => each.startsWith('--repeat'))),
+    ['--repeat=0', '--repeat=-1', '--repeat=2', '--repeat=2']);
+  const filters = calls.filter((call) => call.tool.endsWith('ffmpeg')).map(({ args }) => args[args.indexOf('-vf') + 1]);
+  assert.deepEqual(filters.map((filter) => filter.includes('reverse')), [false, false, false, true]);
+});
+
+test('an MP4 played back and forth is turned in every pass and has no sound', async (t) => {
+  const { media, job, calls } = await setUp(t, mp4Only);
+  const bounce = { ...job, format: 'mp4', sound: true, loop: { plays: 0, direction: 'bounce' } };
+  await media.encode({ ...bounce, settings: { mode: 'quality', framesPerSecond: 60 } });
+  await media.encode({ ...bounce, settings: { mode: 'size', videoBitrate: 1e6, framesPerSecond: 60 } });
+  assert.equal(calls.length, 3);
+  for (const { args } of calls) {
+    assert.ok(args[args.indexOf('-vf') + 1].includes('reverse'));
+    assert.ok(args.includes('-an') && !args.includes('0:a:0'));
+  }
+});
+
 test('a failing tool stops the other one and leaves no file', async (t) => {
   const { media, job, calls, left } = await setUp(t, (tool) => (tool.endsWith('gifski') ? 1 : 'hang'));
   await assert.rejects(media.encode(job), { key: 'encoder.failed' });

@@ -72,6 +72,15 @@ test('one failure or bad fit does not stop the rest', async () => {
   assert.equal(placed.length, 1);
 });
 
+test('a clip too long to play back and forth fails before any encode, and the rest go on', async () => {
+  const long = { ...clip('a', 'a', [gif('x'), gif('reddit')]), start: 0, end: 16, loop: { plays: 0, direction: 'bounce' } };
+  const { run, searched } = setup([long, clip('b', 'b', [gif('x')])]);
+  await run.start();
+  assert.deepEqual(run.rows().map(({ state, reason }) => [state, reason]),
+    [['failed', 'loop.tooLong'], ['failed', 'loop.tooLong'], ['done', null]]);
+  assert.deepEqual(searched, ['b x']);
+});
+
 test('cancel keeps finished files, aborts the running one and cancels the waiting', async () => {
   const clips = ['a', 'b', 'c'].map((id) => clip(id, id, [gif('x')]));
   let run;

@@ -4,9 +4,10 @@
 //   probe(path) -> Promise<facts for createRecording>
 //   encode(job, signal) -> Promise<{ file, bytes }>; an aborted call rejects with an error named AbortError.
 // Job: { recording, crop: { x, y, width, height } in pixels, start, end, format, size: { width, height },
-//   settings, sound }. GIF settings are { framesPerSecond, quality }. MP4 settings are
+//   settings, sound, loop: { plays, direction } }. GIF settings are { framesPerSecond, quality }. MP4 settings are
 //   { mode: 'quality', framesPerSecond } or { mode: 'size', videoBitrate, framesPerSecond }, in bits per second.
 import { toPixels } from '../geometry/index.js';
+import { playedSeconds } from '../clips/index.js';
 import { checkAgainst, findDestination, outputSize } from '../destinations/index.js';
 import { ladder } from './ladder.js';
 
@@ -37,12 +38,14 @@ export class FitSearch {
     const row = findDestination(target.destination);
     const crop = toPixels(clip.square, recording);
     const limit = row.bytes[target.format];
-    const job = { recording, crop, start: clip.start, end: clip.end, format: target.format };
-    const attempt = { job, row, limit, goal: limit * AIM, smallest: null, signal };
+    const { start, end, loop } = clip;
+    const job = { recording, crop, start, end, format: target.format, loop };
+    // Limits and bitrates count what is played, which the cut itself does not.
+    const attempt = { job, row, limit, goal: limit * AIM, seconds: playedSeconds(clip), smallest: null, signal };
     const size = outputSize(row, target.format, crop, target.width);
     const found = target.format === 'gif'
       ? await this.#searchLadder(attempt, size)
-      : await this.#searchBitrate(attempt, size, Boolean(target.sound && recording.hasSound));
+      : await this.#searchBitrate(attempt, size, Boolean(target.sound && recording.hasSound && loop?.direction !== 'bounce'));
     return found ? { fits: true, ...found } : { fits: false, bytes: attempt.smallest, limit };
   }
 
@@ -64,7 +67,7 @@ export class FitSearch {
       const middle = Math.floor((low + high) / 2);
       const { framesPerSecond, quality, widthPercent } = ladder[middle];
       const size = scaled(fullSize, widthPercent);
-      const broken = checkAgainst(row, 'gif', { seconds: job.end - job.start, ...size, framesPerSecond });
+      const broken = checkAgainst(row, 'gif', { seconds: attempt.seconds, ...size, framesPerSecond });
       let made = null;
       if (!broken.some((key) => BLOCKING.includes(key))) {
         made = await this.#encode(attempt, size, { framesPerSecond, quality }, false);
@@ -81,12 +84,11 @@ export class FitSearch {
 
   // One encode by quality, then at most two by size.
   async #searchBitrate(attempt, size, sound) {
-    const { job, goal } = attempt;
+    const { job, goal, seconds } = attempt;
     const framesPerSecond = Math.min(job.recording.framesPerSecond, MP4_MAX_RATE);
     const first = await this.#encode(attempt, size, { mode: 'quality', framesPerSecond }, sound);
     if (first.bytes <= goal) return first;
 
-    const seconds = job.end - job.start;
     const audio = sound ? AUDIO_BITRATE : 0;
     let videoBitrate = Math.floor((goal * 8) / seconds - audio);
     for (let tries = 0; tries < 2; tries += 1) {

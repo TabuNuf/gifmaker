@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ClipList } from '../src/domain/clips/index.js';
+import { ClipList, playedSeconds, tooLongToBounce } from '../src/domain/clips/index.js';
 
 const recording = { path: '/r/boss.mp4', width: 1920, height: 1080, seconds: 20, framesPerSecond: 60, hasSound: true };
 const square = { x: 0.1, y: 0.1, width: 0.5, height: 0.5 };
@@ -95,12 +95,31 @@ test('a width is even, at least 64, shared by a destination and dropped at the f
   assert.throws(() => list.setWidth(id, 'x', NaN), { key: 'clips.width' });
 });
 
+test('a loop starts at forever and forward, takes only its own values and is copied', () => {
+  const [list, id] = listWithOne();
+  assert.deepEqual(list.clips()[0].loop, { plays: 0, direction: 'forward' });
+  const set = list.setLoop(id, { plays: 3, direction: 'bounce' });
+  assert.deepEqual(set.loop, { plays: 3, direction: 'bounce' });
+  assert.equal(playedSeconds(set), 10);
+  assert.equal(playedSeconds({ ...set, loop: { plays: 0, direction: 'forward' } }), 5);
+  assert.deepEqual([15, 15.1].map((end) => tooLongToBounce({ ...set, start: 0, end })), [false, true]);
+  for (const loop of [{ plays: 4, direction: 'bounce' }, { plays: 1, direction: 'back' }, {}]) {
+    assert.throws(() => list.setLoop(id, loop), { key: 'clips.loop' });
+  }
+  const second = list.duplicate(id);
+  list.setLoop(second.id, { plays: 1, direction: 'forward' });
+  set.loop.plays = 5;
+  assert.deepEqual(list.clips()[0].loop, { plays: 3, direction: 'bounce' });
+});
+
 test('unknown ids are refused and callers cannot change the list', () => {
   const [list, id] = listWithOne();
-  for (const command of ['rename', 'move', 'trim', 'reshape', 'duplicate', 'remove', 'setTargets', 'setWidth', 'include']) {
+  for (const command of ['rename', 'move', 'trim', 'reshape', 'duplicate', 'remove', 'setTargets', 'setWidth', 'setLoop', 'include']) {
     assert.throws(() => list[command]('nothing', 1, 2), { name: 'RangeError', key: 'clips.unknown' }, command);
   }
   const clip = list.clips()[0];
+  clip.loop.plays = 1;
+  assert.equal(list.clips()[0].loop.plays, 0);
   clip.square.x = 0.9;
   clip.targets.push({});
   clip.name = 'changed';

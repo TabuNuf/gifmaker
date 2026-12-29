@@ -5,6 +5,14 @@ import { destinations, findDestination, outputSize } from '../destinations/index
 export const NEW_SECONDS = 5;
 export const MIN_SECONDS = 0.5;
 export const MIN_WIDTH = 64;
+// A clip played back and forth is held whole in memory to be turned around.
+export const MAX_BOUNCE_SECONDS = 15;
+const PLAYS = [0, 1, 2, 3, 5];
+const DIRECTIONS = ['forward', 'bounce'];
+
+// How long one play lasts: there and back counts both ways.
+export const playedSeconds = ({ start, end, loop }) => (end - start) * (loop?.direction === 'bounce' ? 2 : 1);
+export const tooLongToBounce = ({ start, end, loop }) => loop?.direction === 'bounce' && end - start > MAX_BOUNCE_SECONDS + 1e-9;
 
 const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
 const fail = (key) => Object.assign(new RangeError(key), { key });
@@ -12,7 +20,7 @@ const rank = (target) => {
   const row = findDestination(target.destination);
   return destinations.indexOf(row) * 2 + row.formats.indexOf(target.format);
 };
-const copy = (clip) => ({ ...clip, square: { ...clip.square }, targets: clip.targets.map((target) => ({ ...target })) });
+const copy = (clip) => ({ ...clip, square: { ...clip.square }, loop: { ...clip.loop }, targets: clip.targets.map((target) => ({ ...target })) });
 
 function time(value) {
   if (!Number.isFinite(value)) throw fail('clips.time');
@@ -41,6 +49,7 @@ export class ClipList {
       start: from,
       end: Math.min(from + NEW_SECONDS, this.#recording.seconds),
       targets: [],
+      loop: { plays: 0, direction: 'forward' },
       included: true,
     };
     this.#clips.push(clip);
@@ -109,6 +118,14 @@ export class ClipList {
       const even = width === null ? null : Math.max(2 * Math.round(width / 2), MIN_WIDTH);
       const next = even === null || even >= full ? null : even;
       return { targets: clip.targets.map((target) => (target.destination === destination ? { ...target, width: next } : target)) };
+    });
+  }
+
+  // `plays` 0 is forever.
+  setLoop(id, { plays, direction }) {
+    return this.#change(id, () => {
+      if (!PLAYS.includes(plays) || !DIRECTIONS.includes(direction)) throw fail('clips.loop');
+      return { loop: { plays, direction } };
     });
   }
 

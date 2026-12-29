@@ -1,6 +1,7 @@
 // Builds the plain data a window draws. Keys and numbers only; the window holds the words.
 import { toPixels } from '../geometry/index.js';
 import { checkAgainst, destinations, findDestination, outputSize } from '../destinations/index.js';
+import { playedSeconds, tooLongToBounce } from '../clips/index.js';
 import { ladder } from '../fit/index.js';
 
 const fileName = (path) => path.slice(path.lastIndexOf('/') + 1);
@@ -12,12 +13,13 @@ function problems(clip, target, recording) {
   const last = ladder.at(-1);
   const share = target.format === 'gif' ? last.widthPercent / 100 : 1;
   const framesPerSecond = target.format === 'gif' ? last.framesPerSecond : recording.framesPerSecond;
-  return checkAgainst(target.destination, target.format, {
-    seconds: clip.end - clip.start,
+  const broken = checkAgainst(target.destination, target.format, {
+    seconds: playedSeconds(clip),
     width: size.width * share,
     height: size.height * share,
     framesPerSecond,
   });
+  return tooLongToBounce(clip) ? [...broken, 'tooLongToBounce'] : broken;
 }
 
 function clipSheet(clip, recording) {
@@ -25,6 +27,7 @@ function clipSheet(clip, recording) {
   const { width } = crop;
   return {
     ...clip,
+    playedSeconds: playedSeconds(clip),
     targets: clip.targets.map((target) => ({
       ...target,
       size: outputSize(target.destination, target.format, crop, target.width),

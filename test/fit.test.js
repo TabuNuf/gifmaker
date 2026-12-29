@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { FitSearch, ladder } from '../src/domain/fit/index.js';
 
 const recording = { path: '/r/boss.mp4', width: 1920, height: 1080, seconds: 60, framesPerSecond: 120, hasSound: true };
-const clip = { square: { x: 0, y: 0, width: 1, height: 1 }, start: 0, end: 4 };
+const clip = { square: { x: 0, y: 0, width: 1, height: 1 }, start: 0, end: 4, loop: { plays: 0, direction: 'forward' } };
 const gif = { destination: 'anywhere', format: 'gif', sound: false };
 const mp4 = { destination: 'anywhere', format: 'mp4', sound: true };
 const GOAL = 9_500_000;
@@ -50,6 +50,7 @@ test('a GIF job carries the crop, times and size', async () => {
     start: 0,
     end: 4,
     format: 'gif',
+    loop: { plays: 0, direction: 'forward' },
     size: { width: 800, height: 450 },
     settings: { framesPerSecond: 20, quality: 60 },
     sound: false,
@@ -126,6 +127,18 @@ test('under 500 kbit per second the MP4 does not fit', async () => {
   const result = await search.run({ recording: long, clip: { ...clip, end: 130 }, target: mp4 });
   assert.equal(result.fits, false);
   assert.equal(jobs.length, 1);
+});
+
+test('back and forth counts both ways against limits and bitrate, and cuts the clip once', async () => {
+  const bounce = { ...clip, end: 10, loop: { plays: 3, direction: 'bounce' } };
+  const x = fake(() => 1);
+  await x.search.run({ recording, clip: bounce, target: { destination: 'x', format: 'gif' } });
+  assert.ok(x.jobs.every((job) => job.settings.framesPerSecond === 15));
+  assert.deepEqual([x.jobs[0].start, x.jobs[0].end, x.jobs[0].loop], [0, 10, bounce.loop]);
+  const video = fake((job, call) => (call === 1 ? 30_000_000 : GOAL));
+  await video.search.run({ recording, clip: bounce, target: mp4 });
+  assert.equal(video.jobs[0].sound, false);
+  assert.equal(video.jobs[1].settings.videoBitrate, (GOAL * 8) / 20);
 });
 
 test('an abort stops the search', async () => {
