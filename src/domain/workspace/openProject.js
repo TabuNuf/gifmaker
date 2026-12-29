@@ -53,9 +53,11 @@ export class OpenProject {
     return { recording, clips: this.clips.clips(), selected, project: { id, name } };
   }
 
-  // A run over the clips as they are now, or null when nothing is ticked.
-  exportRun({ fitSearch, output, onChange }) {
-    const clips = this.clips.clips();
+  // A run over the clips as they are now, or null when there is nothing to make.
+  // A clip asked for by its id is made alone, also when it is left out of the full export.
+  exportRun({ clipId = null, fitSearch, output, onChange }) {
+    const all = this.clips.clips();
+    const clips = clipId === null ? all : all.filter(({ id }) => id === clipId).map((clip) => ({ ...clip, included: true }));
     const run = new ExportRun({ recording: this.recording, folder: this.name, clips, fitSearch, output, onChange });
     if (run.rows().length === 0) return null;
     this.#names = new Map(clips.map(({ id, name }) => [id, name]));

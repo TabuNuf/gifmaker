@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canExport, formatSize, rowText } from '../src/ui/main/exportList.js';
+import { canExport, canExportClip, formatSize, rowText } from '../src/ui/main/exportList.js';
 import { limitText } from '../src/ui/main/destinationRow.js';
 import { words } from '../src/ui/words.js';
 
@@ -31,6 +31,15 @@ test('export needs a ticked destination on an included clip, and the tools', () 
   assert.equal(canExport(sheet), true);
   assert.equal(canExport({ ...sheet, missingTools: ['gifski'] }), false);
   assert.equal(canExport({ ...sheet, clips: [{ included: false, targets: [{}] }, { included: true, targets: [] }] }), false);
+});
+
+test('one clip is exported without its tick, but not without a destination, the tools or while another export runs', () => {
+  const clip = { included: false, targets: [{}] };
+  const sheet = { missingTools: [], exports: { running: false } };
+  assert.equal(canExportClip(clip, sheet), true);
+  assert.equal(canExportClip({ ...clip, targets: [] }, sheet), false);
+  assert.equal(canExportClip(clip, { ...sheet, missingTools: ['gifski'] }), false);
+  assert.equal(canExportClip(clip, { ...sheet, exports: { running: true } }), false);
 });
 
 test('one limit is named once, two by format', () => {

@@ -122,7 +122,7 @@ export class Workspace {
       case 'removeProject': return this.#removeProject(intent.id);
       // Only the shell sends this one, with a path the user chose.
       case 'relinkProject': return this.#relinkProject(intent);
-      case 'startExport': return this.startExport();
+      case 'startExport': return this.startExport(intent.id);
       case 'cancelExport': return this.cancelExport();
       case 'setGame': case 'saveSquare': case 'removeSquare': case 'addSaved': return this.#editGames(intent);
       default: return this.#edit(intent);
@@ -134,9 +134,9 @@ export class Workspace {
     return this.#switchTo(() => this.#sources.latest(path));
   }
 
-  // Runs on the clips as they are now; later edits wait for the next export.
-  async startExport() {
-    return this.#exporting.start(this.#open);
+  // One clip by its id, or every ticked one.
+  async startExport(clipId = null) {
+    return this.#exporting.start(this.#open, clipId);
   }
 
   cancelExport() {

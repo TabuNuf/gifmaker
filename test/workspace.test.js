@@ -53,6 +53,22 @@ test('a recording is opened, two clips added and trimmed, and both exported', as
   assert.ok(changes > 7);
 });
 
+test('one clip is exported alone, also when it is left out of the full export', async () => {
+  const { workspace, placed, sheet } = setUp();
+  await act(workspace, { type: 'open', path: '/a.mp4' },
+    ...['A', 'B'].map((name) => ({ type: 'addClip', name, square, start: 0 })),
+    ...['clip-1', 'clip-2'].map((id) => ({ type: 'setTarget', id, destination: 'x', format: 'gif', on: true })),
+    { type: 'includeClip', id: 'clip-2', included: false },
+    { type: 'startExport', id: 'clip-2' });
+  assert.deepEqual(placed, ['a/B-x.gif']);
+  assert.deepEqual(sheet().exports.rows.map(({ name, state }) => [name, state]), [['B', 'done']]);
+  assert.equal(sheet().clips[1].included, false);
+  await act(workspace, { type: 'startExport', id: 'clip-gone' });
+  assert.deepEqual(placed, ['a/B-x.gif']);
+  await act(workspace, { type: 'startExport' });
+  assert.deepEqual(placed, ['a/B-x.gif', 'a/A-x.gif']);
+});
+
 test('warnings come with the target they belong to', async () => {
   const { workspace, sheet } = setUp();
   await act(workspace, { type: 'open', path: '/a.mp4' }, { type: 'addClip', name: 'A', square, start: 0 },

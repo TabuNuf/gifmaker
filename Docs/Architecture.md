@@ -91,7 +91,7 @@ classDiagram
   class Workspace {
     +open(path)
     +apply(intent)
-    +startExport()
+    +startExport(clipId)
     +cancelExport()
     +onChange(listener)
     +mainSheet()
@@ -171,7 +171,7 @@ classDiagram
   }
   class Exporting {
     +running
-    +start(open)
+    +start(open, clipId)
     +cancel()
     +refuseWhileRunning()
   }

@@ -26,9 +26,10 @@ export class Exporting {
   }
 
   // Runs on the clips as they are now; later edits wait for the next export.
-  async start(open) {
+  async start(open, clipId = null) {
     if (!open || this.running) return;
     const run = open.exportRun({
+      clipId,
       fitSearch: new FitSearch({ encoder: this.#encoder }),
       output: this.#output,
       onChange: () => this.#moved(),

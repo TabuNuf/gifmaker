@@ -14,6 +14,10 @@ const KINDS = { waiting: 'info', working: 'info', done: 'done', doesNotFit: 'war
 export const canExport = ({ clips, missingTools }) => (
   missingTools.length === 0 && clips.some((clip) => clip.included && clip.targets.length > 0));
 
+// One clip on its own: its tick for the full export does not count.
+export const canExportClip = (clip, { missingTools, exports }) => (
+  missingTools.length === 0 && !exports.running && clip.targets.length > 0);
+
 // What a row says: its state, the mark it gets and the line under it.
 export function rowText({ state, destination, format, bytes, limit, reason }, destinations) {
   const say = words.exports;

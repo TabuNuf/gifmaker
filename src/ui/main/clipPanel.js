@@ -1,7 +1,8 @@
-// The selected clip: its name, times, export tick, loop and where it goes.
+// The selected clip: its name, times, its own export and the tick for the full one, loop and where it goes.
 import { button, textField, tickBox } from '../components/index.js';
 import { words } from '../words.js';
 import { createDestinationRow } from './destinationRow.js';
+import { canExportClip } from './exportList.js';
 import { createFreeSize } from './freeSize.js';
 import { createLoopControl } from './loopControl.js';
 import { createShapeControl } from './shapeControl.js';
@@ -33,10 +34,14 @@ export function createClipPanel({ send }) {
   const times = document.createElement('span');
   times.className = 'dim';
   const include = tickBox({ label: words.panel.include, onChange: (included) => send({ type: 'includeClip', id: clip.id, included }) });
+  const exportClip = button({ label: words.panel.exportClip, onClick: () => send({ type: 'startExport', id: clip.id }) });
+  const exportLine = document.createElement('div');
+  exportLine.className = 'export-line';
+  exportLine.append(include, exportClip);
   const loop = createLoopControl({ send, clipId: () => clip.id });
   const shape = createShapeControl({ send });
   const freeSize = createFreeSize({ send });
-  body.append(nameLine, times, include, shape.element, freeSize.element, loop.element);
+  body.append(nameLine, times, exportLine, shape.element, freeSize.element, loop.element);
   make('h2', '', body).textContent = words.panel.destinations;
   const list = make('ul', 'destinations', body);
   let rows = null;
@@ -67,6 +72,7 @@ export function createClipPanel({ send }) {
       freeSize.update(clip, sheet);
       loop.update(clip);
       include.input.checked = clip.included;
+      exportClip.disabled = !canExportClip(clip, sheet);
       for (const row of rows) row.update(clip, { hasSound: sheet.recording.hasSound, steamPage: sheet.steamPage });
     },
   };

@@ -193,7 +193,8 @@ All values are starting values, to be tuned on Tabu's own recordings. The order 
 
 ## Export
 
-- One Export button makes every file of every clip. Each clip can be left out with a tick box.
+- One Export button makes every file of every clip. Each clip can be left out with a tick box, "Include in Export".
+- **One clip on its own.** "Export clip" in the clip panel makes only the selected clip's files, whether or not it is ticked for the full export. It waits while another export runs, and its files take the place of the last export in the list.
 - Files go to `Downloads/<project name>/`, named `<clip>-<destination>.gif` or `.mp4`. An existing file is never overwritten; the new one gets a number. *(assumed)*
 - A list shows each file as waiting, working, done with its size, or failed with the reason. One failure does not stop the others.
 - Export can be cancelled. Finished files stay, half-made ones are removed.
@@ -220,6 +221,7 @@ Changes save by themselves. Deleting a project never touches the recording or ex
 
 ## Changelog
 
+- 2026-12-29: a clip can be exported on its own from the clip panel, asked by Tabu.
 - 2026-12-29: a free square's ratio and pixels can be typed, and each follows the other, asked by Tabu.
 - 2026-12-29: a zoomed timeline is pulled along by its empty space, and from anywhere with Cmd or the right button, from Tabu's first use of version one.
 - 2026-12-29, EPIC-003: the preview window's opening size, play on a finished preview, and names still being typed when the app closes, from the audit of the whole flow.

@@ -131,7 +131,8 @@ export const words = Object.freeze({
   panel: Object.freeze({
     none: 'Select a clip to choose where it goes.',
     play: 'Play clip',
-    include: 'Export this clip',
+    include: 'Include in Export',
+    exportClip: 'Export clip',
     destinations: 'Destinations',
     sound: 'Sound',
     times: (from, to, length) => `${from} to ${to}, ${length}`,
