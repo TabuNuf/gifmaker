@@ -1,18 +1,22 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { ProjectLibrary } from '../src/domain/projects/index.js';
+import { SquareLibrary } from '../src/domain/squares/index.js';
 import { Workspace } from '../src/domain/workspace/index.js';
-import { counters, memoryStore } from './support/memoryStore.js';
+import { counters, memoryGames, memoryStore } from './support/memoryStore.js';
 
 const square = { x: 0, y: 0, width: 0.5, height: 0.5 };
 const facts = { width: 1920, height: 1080, seconds: 60, framesPerSecond: 60, hasSound: true };
 
-function setUp({ probe, encode, store = memoryStore(), saveDelay = 0, missingTools } = {}) {
+function setUp({ probe, encode, store = memoryStore(), saveDelay = 0, missingTools, games = memoryGames() } = {}) {
   const jobs = [];
   const placed = [];
   const library = new ProjectLibrary({ store, ...counters() });
+  const squares = new SquareLibrary({ store: games, newId: randomUUID });
   const workspace = new Workspace({
     library,
+    squares,
     saveDelay,
     missingTools,
     encoder: {
@@ -21,7 +25,7 @@ function setUp({ probe, encode, store = memoryStore(), saveDelay = 0, missingToo
     },
     output: { place: async (file, folder, name) => { placed.push(`${folder}/${name}`); return `/d/${folder}/${name}`; } },
   });
-  return { workspace, store, library, jobs, placed, sheet: () => workspace.mainSheet() };
+  return { workspace, store, library, squares, games, jobs, placed, sheet: () => workspace.mainSheet() };
 }
 
 const act = (workspace, ...intents) => intents.reduce((before, intent) => before.then(() => workspace.apply(intent)), Promise.resolve());
@@ -481,4 +485,43 @@ test('a cover of the wrong shape warns and fails alone, and the right shape make
   assert.equal(sheet().clips[0].shape, 'itch-cover');
   assert.deepEqual(sheet().clips[0].targets.map(({ problems }) => problems), [[], []]);
   assert.deepEqual(sheet().clips[0].targets[0].size, { width: 630, height: 500 });
+});
+
+test('a square saved for a game is offered in another project of the game after a restart', async () => {
+  const first = setUp();
+  // The first id goes to a project that the second app, counting anew, may write over.
+  await first.workspace.open('/x.mp4');
+  await act(first.workspace, { type: 'open', path: '/a.mp4' }, { type: 'addClip', name: 'Face', square, start: 0, shape: 'square' });
+  await act(first.workspace, { type: 'saveSquare', id: 'clip-1' });
+  assert.deepEqual([first.sheet().game, first.sheet().savedSquares], [null, []]);
+  await act(first.workspace, { type: 'setGame', name: 'Tower' }, { type: 'saveSquare', id: 'clip-1' });
+  assert.deepEqual(first.sheet().savedSquares.map(({ name }) => name), ['Face']);
+  await first.workspace.flush();
+
+  const second = setUp({ store: first.store, games: first.games });
+  await second.squares.load();
+  await act(second.workspace, { type: 'open', path: '/b.mp4' });
+  const { game, savedSquares } = second.sheet();
+  assert.equal(game.name, 'Tower');
+  await act(second.workspace, { type: 'addSaved', square: savedSquares[0].id, start: 3 });
+  const [clip] = second.sheet().clips;
+  assert.deepEqual([clip.name, clip.shape, clip.start, second.sheet().selected], ['Face', 'square', 3, clip.id]);
+  await act(second.workspace, { type: 'reshapeClip', id: clip.id, square: { x: 0.5, y: 0.5, width: 0.1, height: 0.1 } },
+    { type: 'removeSquare', square: savedSquares[0].id });
+  assert.deepEqual(second.sheet().savedSquares, []);
+
+  // A project of before keeps its own game, and another game has its own squares.
+  await act(second.workspace, { type: 'setGame', name: 'Other' }, { type: 'openProject', id: first.sheet().project.id });
+  assert.equal(second.sheet().game.name, 'Tower');
+});
+
+test('a games file that cannot be written says so, and the clips carry on', async () => {
+  const games = memoryGames();
+  games.failing = true;
+  const { workspace, sheet } = setUp({ games });
+  await act(workspace, { type: 'open', path: '/a.mp4' }, { type: 'setGame', name: 'Tower' });
+  assert.deepEqual([sheet().notice.key, sheet().game.name], ['games.notSaved', 'Tower']);
+  games.failing = false;
+  await act(workspace, { type: 'setGame', name: 'Keep' });
+  assert.equal(sheet().notice, null);
 });

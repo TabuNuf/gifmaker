@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { JsonStore } from '../src/adapters/store/index.js';
+import { GamesFile, JsonStore } from '../src/adapters/store/index.js';
 import { ProjectLibrary } from '../src/domain/projects/index.js';
 import { counters } from './support/memoryStore.js';
 import { scratchFolder } from './support/scratch.js';
@@ -48,5 +48,20 @@ test('an id that could leave the folder is refused', async (t) => {
     await assert.rejects(store.saveProject({ version: 1, id }), RangeError);
     await assert.rejects(store.loadProject(id), RangeError);
     await assert.rejects(store.removeProject(id), RangeError);
+  }
+});
+
+test('the games file is written whole, and one that cannot be read or is newer is left as it is', async (t) => {
+  const data = await scratchFolder(t);
+  const games = new GamesFile({ folder: data });
+  assert.equal(await games.load(), null);
+  await games.save({ version: 1, last: null, games: [] });
+  assert.deepEqual(await games.load(), { version: 1, last: null, games: [] });
+  assert.deepEqual(await readdir(data), ['games.json']);
+  for (const text of ['{ not', JSON.stringify({ version: 2, games: [] })]) {
+    await writeFile(join(data, 'games.json'), text);
+    await assert.rejects(games.load());
+    await assert.rejects(games.save({ version: 1, last: null, games: [] }));
+    assert.equal(await readFile(join(data, 'games.json'), 'utf8'), text);
   }
 });

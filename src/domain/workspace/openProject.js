@@ -21,6 +21,8 @@ export class OpenProject {
     this.clips = new ClipList(recording);
     this.clips.restore(project.clips);
     this.selected = null;
+    // The id of its game, or null.
+    this.game = project.game ?? null;
     this.#rows = project.exports;
   }
 
@@ -68,7 +70,7 @@ export class OpenProject {
 
   // What is saved.
   data() {
-    const { id, name, recording } = this;
-    return { id, name, recording, clips: this.clips.clips(), exports: this.exportRows() };
+    const { id, name, recording, game } = this;
+    return { id, name, recording, game, clips: this.clips.clips(), exports: this.exportRows() };
   }
 }

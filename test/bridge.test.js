@@ -133,3 +133,13 @@ test('a shape is one of the ready-made ones, or null to unlock', async () => {
   assert.equal(await bridge.receive({ ...add, shape: 'square' }), true);
   assert.equal(await bridge.receive({ ...add, shape: 'oval' }), false);
 });
+
+test('the game and saved square intents take their own values only', async () => {
+  const { bridge } = setUp();
+  const known = [{ type: 'setGame', name: 'Tower' }, { type: 'saveSquare', id: 'clip-1' }, { type: 'removeSquare', square: 'a' },
+    { type: 'addSaved', square: 'a', start: 2 }];
+  for (const message of known) assert.equal(await bridge.receive(message), true, message.type);
+  for (const message of [{ type: 'setGame', name: '' }, { type: 'saveSquare' }, { type: 'removeSquare', square: 4 }, { type: 'addSaved', square: 'a' }]) {
+    assert.equal(await bridge.receive(message), false);
+  }
+});

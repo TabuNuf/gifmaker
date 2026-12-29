@@ -8,8 +8,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findTools, MediaTools } from './adapters/media/index.js';
 import { DownloadsOutput } from './adapters/output/index.js';
-import { JsonStore } from './adapters/store/index.js';
+import { GamesFile, JsonStore } from './adapters/store/index.js';
 import { ProjectLibrary } from './domain/projects/index.js';
+import { SquareLibrary } from './domain/squares/index.js';
 import { Workspace } from './domain/workspace/index.js';
 import { Bridge } from './shell/bridge/index.js';
 import { chooseFolders } from './shell/folders/index.js';
@@ -52,7 +53,9 @@ async function start() {
   const output = new DownloadsOutput({ downloads: folders.downloads });
   const store = new JsonStore({ folder: folders.data });
   const library = new ProjectLibrary({ store, now: Date.now, newId: randomUUID });
-  const workspace = new Workspace({ encoder: media, output, library, missingTools: media.missingTools() });
+  const squares = new SquareLibrary({ store: new GamesFile({ folder: folders.data }), newId: randomUUID });
+  await squares.load();
+  const workspace = new Workspace({ encoder: media, output, library, squares, missingTools: media.missingTools() });
   await workspace.loadProjects();
   const windows = new Windows({
     page: here('./ui/main/index.html'),

@@ -170,6 +170,7 @@ export const words = Object.freeze({
   }),
   notices: Object.freeze({
     'project.notSaved': 'The project could not be saved. Your clips are still here, and the next change tries again.',
+    'games.notSaved': 'The games and saved squares could not be saved. The file on the disk is left as it is.',
     'project.unreadable': 'That project could not be read. Its file is left as it is.',
     'project.notRemoved': 'The project could not be deleted.',
     'recording.moved': (name) => `${name} is no longer where it was. Find it to get the clips back.`,

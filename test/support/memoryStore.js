@@ -23,3 +23,17 @@ export function counters() {
   let time = 0;
   return { newId: () => `p${(ids += 1)}`, now: () => (time += 1) };
 }
+
+// The one file of games, kept as text in memory.
+export function memoryGames(text = null) {
+  const store = {
+    text,
+    failing: false,
+    async load() { return store.text === null ? null : JSON.parse(store.text); },
+    async save(data) {
+      if (store.failing) throw new Error('disk full');
+      store.text = JSON.stringify(data);
+    },
+  };
+  return store;
+}

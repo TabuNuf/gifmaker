@@ -118,4 +118,8 @@ test('a project saved before clips had a shape opens as it was', async () => {
   store.files.set(saved.id, JSON.stringify(saved));
   const opened = await library.open('old');
   assert.deepEqual(opened.clips, [{ ...saved.clips[0], shape: null }]);
+  assert.equal(opened.game, null);
+  await library.save({ ...opened, game: 'g1' });
+  await library.rename('old', 'Trailer');
+  assert.equal((await library.open('old')).game, 'g1');
 });

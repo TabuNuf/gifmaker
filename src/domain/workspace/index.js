@@ -4,6 +4,7 @@
 // cannot be opened, or a project that cannot be saved, leaves the open one as it was.
 import { Results } from '../results/index.js';
 import { Exporting } from './exporting.js';
+import { Games } from './games.js';
 import { NOTHING_OPEN, OpenProject } from './openProject.js';
 import { refuse } from './probing.js';
 import { Saving } from './saving.js';
@@ -17,6 +18,7 @@ export class Workspace {
   #shelf;
   #saving;
   #exporting;
+  #games;
   #missingTools;
   // Null without the tools to make files, and once the app is quitting.
   #results = null;
@@ -30,10 +32,11 @@ export class Workspace {
   #asked = 0;
   #opening = false;
 
-  constructor({ encoder, output, library, missingTools = [], saveDelay = 500, resultsDelay = 500 }) {
+  constructor({ encoder, output, library, squares, missingTools = [], saveDelay = 500, resultsDelay = 500 }) {
     this.#library = library;
     this.#sources = new Sources({ encoder, library });
     this.#shelf = new Shelf(library);
+    this.#games = new Games(squares);
     this.#missingTools = missingTools;
     this.#saving = new Saving({
       library,
@@ -67,6 +70,7 @@ export class Workspace {
       opening: this.#opening,
       exports: { running: this.#exporting.running, rows: this.#open?.exportRows() ?? [] },
       projects: this.#shelf.projects(),
+      ...this.#games.facts(this.#open?.game ?? null),
       resultOf: (clip, target) => this.#results?.of(clip, target) ?? null,
     });
   }
@@ -105,6 +109,7 @@ export class Workspace {
   async flush() {
     await this.#saving.settle();
     await this.#library.settled();
+    await this.#games.settled();
   }
 
   async apply(intent) {
@@ -119,6 +124,7 @@ export class Workspace {
       case 'relinkProject': return this.#relinkProject(intent);
       case 'startExport': return this.startExport();
       case 'cancelExport': return this.cancelExport();
+      case 'setGame': case 'saveSquare': case 'removeSquare': case 'addSaved': return this.#editGames(intent);
       default: return this.#edit(intent);
     }
   }
@@ -140,6 +146,17 @@ export class Workspace {
   async #edit(intent) {
     if (!this.#open) return;
     if (this.#open.edit(intent)) this.#saving.touch();
+    this.#changed();
+  }
+
+  // What changes is told at once; a write that failed is told when it has.
+  async #editGames(intent) {
+    if (!this.#open) return;
+    if (this.#games.apply(this.#open, intent)) this.#saving.touch();
+    this.#changed();
+    const saved = await this.#games.settled();
+    if (saved && this.#notice?.key !== 'games.notSaved') return;
+    this.#notice = saved ? null : { key: 'games.notSaved' };
     this.#changed();
   }
 
@@ -234,7 +251,9 @@ export class Workspace {
   #take(next) {
     this.#recordingId += 1;
     this.#open = new OpenProject(next);
-    if (next.project.changed === null) this.#saving.touch();
+    if (next.project.changed !== null) return;
+    this.#games.adopt(this.#open);
+    this.#saving.touch();
   }
 
   #cancelOpening() {

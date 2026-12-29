@@ -42,7 +42,8 @@ function checked(data) {
   clips.restore(data.clips);
   const exports = (Array.isArray(data.exports) ? data.exports : []).map(exportRow).filter(Boolean);
   const { id, name, changed } = data;
-  return { version: VERSION, id, name, recording, clips: clips.clips(), exports, changed };
+  const game = isText(data.game) ? data.game : null;
+  return { version: VERSION, id, name, recording, game, clips: clips.clips(), exports, changed };
 }
 
 const latestFirst = (a, b) => (Number(b.changed) || 0) - (Number(a.changed) || 0);
@@ -73,7 +74,7 @@ export class ProjectLibrary {
     const base = file.slice(0, file.lastIndexOf('.') > 0 ? file.lastIndexOf('.') : file.length);
     let name = base;
     for (let n = 2; taken.has(name); n += 1) name = `${base} ${n}`;
-    return { version: VERSION, id: this.#newId(), name, recording, clips: [], exports: [], changed: null };
+    return { version: VERSION, id: this.#newId(), name, recording, game: null, clips: [], exports: [], changed: null };
   }
 
   // Null when there is none, or when the latest is one this version cannot read: it is left alone.

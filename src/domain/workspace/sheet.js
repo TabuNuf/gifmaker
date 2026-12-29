@@ -70,7 +70,7 @@ const resultRows = (clip, resultOf) => (clip?.targets ?? []).map((target) => {
 
 const PANEL = destinations.map(({ id, formats, firstFormat, width, bytes, offers }) => ({ id, formats, firstFormat, width, bytes, offers }));
 
-export function buildMainSheet({ recording, recordingId, clips, selected, notice, missingTools, opening, exports, projects, project, resultOf }) {
+export function buildMainSheet({ recording, recordingId, clips, selected, notice, missingTools, opening, exports, projects, project, games, game, savedSquares, resultOf }) {
   return structuredClone({
     recording: recording && { id: recordingId, name: fileName(recording.path), ...recording },
     clips: clips.map((clip) => clipSheet(clip, recording, resultOf)),
@@ -84,6 +84,9 @@ export function buildMainSheet({ recording, recordingId, clips, selected, notice
     exports,
     projects,
     project,
+    games,
+    game,
+    savedSquares,
   });
 }
 

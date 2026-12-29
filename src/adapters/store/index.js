@@ -1,7 +1,9 @@
-// Adapter: one JSON file per project, written whole or not at all.
-import { randomUUID } from 'node:crypto';
-import { mkdir, open, readdir, readFile, rename, rm } from 'node:fs/promises';
+// Adapter: one JSON file per project and one for the games, written whole or not at all.
+import { readdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
+import { writeWhole } from './writeWhole.js';
+
+export { GamesFile } from './gamesFile.js';
 
 const ID = /^[A-Za-z0-9-]+$/;
 const VERSION = 1;
@@ -41,20 +43,7 @@ export class JsonStore {
   async saveProject(project) {
     const file = this.#file(project.id);
     await this.#guard(file);
-    await mkdir(this.#folder, { recursive: true });
-    const working = `${file}.${randomUUID()}.tmp`;
-    try {
-      const handle = await open(working, 'wx');
-      try {
-        await handle.writeFile(JSON.stringify(project, null, 2));
-        await handle.sync();
-      } finally {
-        await handle.close();
-      }
-      await rename(working, file);
-    } finally {
-      await rm(working, { force: true });
-    }
+    await writeWhole(file, JSON.stringify(project, null, 2));
   }
 
   async removeProject(id) {
