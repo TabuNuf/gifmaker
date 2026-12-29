@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findTools, MediaTools } from './adapters/media/index.js';
 import { DownloadsOutput } from './adapters/output/index.js';
-import { GamesFile, JsonStore } from './adapters/store/index.js';
+import { GamesFile, JsonStore, PanesFile } from './adapters/store/index.js';
 import { ProjectLibrary } from './domain/projects/index.js';
 import { SquareLibrary } from './domain/squares/index.js';
 import { Workspace } from './domain/workspace/index.js';
@@ -61,7 +61,9 @@ async function start() {
     page: here('./ui/main/index.html'),
     previewPage: here('./ui/preview/index.html'),
     preload: here('./shell/preload.cjs'),
+    paneStore: new PanesFile({ folder: folders.data }),
   });
+  await windows.load();
   const bridge = new Bridge({
     workspace,
     windows,
@@ -99,7 +101,7 @@ async function start() {
       return;
     }
     const limit = new Promise((resolve) => { setTimeout(resolve, SAVE_LIMIT); });
-    Promise.race([workspace.flush(), limit]).finally(() => {
+    Promise.race([Promise.all([workspace.flush(), windows.settled()]), limit]).finally(() => {
       saved = true;
       app.quit();
     });

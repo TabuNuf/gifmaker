@@ -223,6 +223,12 @@ export const words = Object.freeze({
     'recording.exporting': 'An export is running. Wait for it or cancel it, then open the recording.',
   }),
   missing: (names, formulae) => `Not found: ${names.join(', ')}. Install with: brew install ${formulae.join(' ')}`,
+  panes: Object.freeze({
+    side: 'Width of the side panel',
+    timeline: 'Height of the timeline',
+    exports: 'Height of the export list',
+    hint: 'Drag to resize. Double-click for the usual size.',
+  }),
   gallery: Object.freeze({
     title: 'Controls',
     light: 'Light',

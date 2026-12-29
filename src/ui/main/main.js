@@ -7,6 +7,7 @@ import { createExportList } from './exportList.js';
 import { createExportQuestion } from './exportQuestion.js';
 import { createLayout } from './layout.js';
 import { listenKeys } from './keys.js';
+import { createPanes } from './panes.js';
 import { createSquareLayer } from './squareLayer.js';
 import { createSquaresMenu } from './squaresMenu.js';
 import { stepTime } from './time.js';
@@ -42,7 +43,9 @@ const clipPanel = createClipPanel({ send });
 const exportList = createExportList({ send });
 const exportButtons = createExportButtons({ send });
 const exportQuestion = createExportQuestion({ send });
-layout.side.append(clipPanel.element, exportList.element);
+const panes = createPanes({ app: layout.app, areas: { side: layout.side, timeline: layout.timeline, exports: exportList.element }, send });
+layout.side.append(clipPanel.element, panes.lines.exports, exportList.element);
+layout.app.append(panes.lines.side, panes.lines.timeline);
 const squaresMenu = createSquaresMenu({ send, time: () => video.time() });
 const newClip = button({ label: words.square.add, onClick: () => squares.startDrawing() });
 layout.actions.append(newClip, squaresMenu.element, ...exportButtons.elements);
@@ -74,6 +77,7 @@ document.addEventListener('drop', (event) => {
 window.addEventListener('beforeunload', () => document.activeElement?.blur());
 
 function draw() {
+  panes.open(sheet.panes);
   layout.show(sheet);
   squares.update(sheet);
   squaresMenu.update(sheet);

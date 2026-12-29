@@ -27,6 +27,7 @@ export class Bridge {
     else if (intent.type === 'findRecording') await this.#find(intent.id);
     else if (intent.type === 'showExport') this.#show(intent.row);
     else if (intent.type === 'openPreview') await this.#preview(intent.id);
+    else if (intent.type === 'setPanes') this.#windows.keepPanes({ side: intent.side, timeline: intent.timeline, exports: intent.exports });
     else await this.#workspace.apply(intent);
     return true;
   }

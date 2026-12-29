@@ -1,9 +1,10 @@
-// Adapter: one JSON file per project and one for the games, written whole or not at all.
+// Adapter: one JSON file per project, one for the games and one for the window's sizes, written whole or not at all.
 import { readdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { writeWhole } from './writeWhole.js';
 
 export { GamesFile } from './gamesFile.js';
+export { PanesFile } from './panesFile.js';
 
 const ID = /^[A-Za-z0-9-]+$/;
 const VERSION = 1;

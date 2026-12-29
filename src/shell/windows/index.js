@@ -1,18 +1,34 @@
 // Opens the windows and keeps their pages where they are.
 import { BrowserWindow } from 'electron';
+import { PaneSizes } from './paneSizes.js';
 import { LEAST, previewSize } from './previewSize.js';
 
 export class Windows {
   #page;
   #previewPage;
   #preload;
+  #panes;
   #main = null;
   #preview = null;
 
-  constructor({ page, previewPage, preload }) {
+  constructor({ page, previewPage, preload, paneStore }) {
+    this.#panes = new PaneSizes({ store: paneStore });
     this.#page = page;
     this.#previewPage = previewPage;
     this.#preload = preload;
+  }
+
+  // Reads the sizes kept from last time.
+  load() {
+    return this.#panes.load();
+  }
+
+  keepPanes(sizes) {
+    this.#panes.keep(sizes);
+  }
+
+  settled() {
+    return this.#panes.settled();
   }
 
   openMain() {
@@ -41,7 +57,7 @@ export class Windows {
   }
 
   sendMain(sheet) {
-    this.#main?.webContents.send('sheet', sheet);
+    this.#main?.webContents.send('sheet', { ...sheet, panes: this.#panes.sizes() });
   }
 
   sendPreview(sheet) {

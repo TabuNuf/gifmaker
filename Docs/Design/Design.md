@@ -51,6 +51,8 @@ One user, Tabu, on this Mac. The job is to go from a recording to a set of post-
 
 The main window is checked at 1000×650, 1280×800, 1920×1080 and 2560×1440. When it grows, the video takes the extra room; when it shrinks, the timeline scrolls and nothing is cut off.
 
+**Lines that can be dragged.** The line beside the side panel, the one above the timeline and the one above the export list are dragged to share the window out. A double click on one puts its area back at the usual size. The arrow keys move a line reached with Tab. The sizes are kept for the next start, the same for every project. No area can be dragged away: the side panel keeps 280 pixels, the video column 520, the timeline two rows, the clip panel 120 and the export list 80. *(starting values)* A smaller window squeezes the areas and gives them their sizes back when it grows.
+
 ## Opening a recording
 
 - Drop an MP4 on the window, or choose one with Open. Any other file is refused with a line that says why.
@@ -211,6 +213,7 @@ Everything stays on this Mac. The app sends nothing over the network. *(assumed)
 |---|---|---|
 | Projects: the recording's path, game, clips | The app's data folder, one file per project | Until deleted in the app |
 | Games and their saved squares | The app's data folder | Until deleted in the app |
+| The window's dragged sizes | The app's data folder | Until dragged again |
 | Results | The app's cache folder | Cleared when the app starts, and the oldest go first above 2 GB *(starting value)* |
 | Exported files | `Downloads/<project name>/` | Tabu's to keep |
 
@@ -223,6 +226,7 @@ Changes save by themselves. Deleting a project never touches the recording or ex
 
 ## Changelog
 
+- 2026-12-29: the lines between the window's areas can be dragged, and the sizes are kept, asked by Tabu.
 - 2026-12-29: one destination of a clip can be exported on its own, asked by Tabu.
 - 2026-12-29: Shift keeps a free square's proportions while it is resized, asked by Tabu.
 - 2026-12-29: exporting files that are already there asks to overwrite or skip them, in place of always adding a number, asked by Tabu.

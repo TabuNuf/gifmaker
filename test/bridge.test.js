@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { Bridge } from '../src/shell/bridge/index.js';
 
 function setUp({ chosen = null, clip = null } = {}) {
-  const seen = { applied: [], sent: [], previewed: [], shown: [], opened: [] };
+  const seen = { applied: [], sent: [], previewed: [], shown: [], opened: [], panes: [] };
   let changed;
   const workspace = {
     onChange: (listener) => { changed = listener; },
@@ -17,6 +17,7 @@ function setUp({ chosen = null, clip = null } = {}) {
       sendMain: (sheet) => seen.sent.push(sheet),
       sendPreview: (sheet) => seen.previewed.push(sheet),
       openPreview: (shape) => seen.opened.push(shape),
+      keepPanes: (sizes) => seen.panes.push(sizes),
     },
     chooseFile: async () => chosen, showFile: (path) => seen.shown.push(path),
   });
@@ -142,4 +143,13 @@ test('the game and saved square intents take their own values only', async () =>
   for (const message of [{ type: 'setGame', name: '' }, { type: 'saveSquare' }, { type: 'removeSquare', square: 4 }, { type: 'addSaved', square: 'a' }]) {
     assert.equal(await bridge.receive(message), false);
   }
+});
+
+test('sizes of the window areas go to the windows, not the workspace', async () => {
+  const { bridge, seen } = setUp();
+  const sizes = { side: 400, timeline: null, exports: 120.5 };
+  assert.equal(await bridge.receive({ type: 'setPanes', ...sizes }), true);
+  assert.deepEqual(seen.panes, [sizes]);
+  for (const side of [0, '400', NaN, undefined]) assert.equal(await bridge.receive({ type: 'setPanes', ...sizes, side }), false);
+  assert.deepEqual(seen.applied, []);
 });

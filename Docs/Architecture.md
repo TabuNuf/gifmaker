@@ -70,12 +70,14 @@ It has its own test, which feeds it a forbidden import and expects a failure.
 | `projects` | The saved projects: make, list, rename, delete, point at a moved recording, and check what is read | `ProjectLibrary` | A `Store` |
 | `workspace` | The facade: every intent, the open project, the sheets, and events | `Workspace` | The `Encoder`, the `Output`, the `ProjectLibrary`, the `SquareLibrary`, the names of missing tools. It makes its own parts: `Exporting` runs an export, `Sources` reads the next project and its recording, `Saving` writes the open one, `Shelf` lists them all, and `Games` handles the game and its saved squares |
 | `media` | Reads a recording's facts, makes GIF and MP4 files, runs and stops the tools | `MediaTools` | Tool paths, the cache folder, a function that starts a process |
-| `store` | Projects as JSON files, one each, and the games in one file, written whole or not at all | `JsonStore`, `GamesFile` | The data folder |
+| `store` | Projects as JSON files, one each, the games in one file and the main window's area sizes in another, written whole or not at all | `JsonStore`, `GamesFile`, `PanesFile` | The data folder |
 | `output` | Says which files are already in Downloads, and puts a finished one there under a free name or over the old one | `DownloadsOutput` | The Downloads folder |
 | `bridge` | Checks each message from a window and passes it to the workspace; sends sheets back | `Bridge` | `Workspace`, `windows` |
-| `windows` | Opens the main and preview windows, the preview in the clip's shape, and keeps their pages in place. Remembering sizes comes with a later epic | `Windows` | |
+| `windows` | Opens the main and preview windows, the preview in the clip's shape, and keeps their pages in place. Keeps the sizes the main window's areas were dragged to, and sends them with its sheet. Remembering the windows' own sizes comes with a later epic | `Windows` | A `PaneStore` |
 | `folders` | Picks the data, cache and Downloads folders, moved by `GIFMAKER_HOME` | `chooseFolders` | |
 | `recordingProtocol` | Serves the open recording to the pages, in ranges so seeking works. Serves results the same way | `RecordingProtocol` | Functions from an id to the open recording's path and to a result's file |
+
+`windows` reaches the disk through `PaneStore`: `load`, `save`.
 
 The domain reaches the outside through four interfaces. Each is defined in the lowest module that uses it, and tests pass fakes for them:
 
@@ -206,6 +208,17 @@ classDiagram
     +facts(gameId)
     +settled()
   }
+  class PaneSizes {
+    +load()
+    +sizes()
+    +keep(sizes)
+    +settled()
+  }
+  class PaneStore {
+    <<interface>>
+    +load()
+    +save(sizes)
+  }
   class FitSearch {
     +run(recording, clip, target, signal)
   }
@@ -249,6 +262,9 @@ classDiagram
   Results --> FitSearch
   SquareLibrary --> GameStore
   GamesFile ..|> GameStore
+  Windows *-- PaneSizes
+  PaneSizes --> PaneStore
+  PanesFile ..|> PaneStore
   Workspace --> ProjectLibrary
   ProjectLibrary --> Store
   Sources --> Encoder
@@ -289,7 +305,7 @@ One file is encoded at a time, since the tools already use every core. Export go
 ## Patterns used
 
 - **Facade**: `Workspace`, the one thing the shell calls.
-- **Adapter**: `MediaTools`, `JsonStore`, `GamesFile`, `DownloadsOutput`.
+- **Adapter**: `MediaTools`, `JsonStore`, `GamesFile`, `PanesFile`, `DownloadsOutput`.
 - **Observer**: the workspace's change events.
 
 Destinations and ladder steps differ only in numbers, so they are table rows and not classes.

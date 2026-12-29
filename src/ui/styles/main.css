@@ -49,8 +49,12 @@ body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  grid-template-rows: auto minmax(0, 1fr) auto calc(150px + var(--window-edge));
+  /* The usual sizes. A dragged line sets its own, which the tracks keep from squeezing the video away. */
+  --side: 300px;
+  --timeline: calc(150px + var(--window-edge));
+  --exports: 50%;
+  grid-template-columns: minmax(0, 1fr) clamp(280px, var(--side), calc(100% - 520px));
+  grid-template-rows: auto minmax(0, 1fr) auto clamp(98px, var(--timeline), calc(100% - 250px));
   grid-template-areas: "top top" "video side" "transport side" "timeline side";
 }
 
@@ -89,6 +93,20 @@ body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
   border-left: 1px solid var(--color-line);
   background: var(--color-panel);
 }
+
+/* A line between two areas. It is wider to take hold of than it looks, and lies over both. */
+.splitter { position: relative; z-index: 4; flex: none; touch-action: none; }
+.splitter::before { content: ""; position: absolute; inset: 0; }
+.splitter-x { width: 9px; cursor: ew-resize; }
+.splitter-y { height: 9px; cursor: ns-resize; }
+.splitter-x::before { left: 3px; right: 3px; }
+.splitter-y::before { top: 3px; bottom: 3px; }
+.splitter:hover::before, .splitter.dragging::before, .splitter:focus-visible::before { background: var(--color-accent); }
+.splitter:focus-visible { outline: none; }
+.splitter-side { grid-area: side; justify-self: start; margin-left: -4px; }
+.splitter-timeline { grid-area: timeline; align-self: start; margin-top: -4px; }
+.splitter-exports { margin: -4px 0 -5px; }
+.splitter:has(+ .export-list[hidden]) { display: none; }
 
 .timeline-area { grid-area: timeline; min-height: 0; padding: 0 0 var(--window-edge) var(--window-edge); border-top: 1px solid var(--color-line); }
 
@@ -251,6 +269,7 @@ body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 .size-line { font-size: var(--font-small); font-variant-numeric: tabular-nums; }
 .destination-notes .note-warning { color: var(--color-warning); }
 .export-list { flex: none; max-height: 50%; overflow-y: auto; padding: var(--space-3); border-top: 1px solid var(--color-edge); }
+.exports-sized .export-list { height: clamp(80px, var(--exports), calc(100% - 120px)); max-height: none; }
 .section-head { display: flex; align-items: center; justify-content: space-between; min-height: var(--control-height); }
 .export-row {
   display: grid;

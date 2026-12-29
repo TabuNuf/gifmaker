@@ -10,6 +10,9 @@ const optional = (check) => Object.assign((value) => check(value), { optional: t
 const shape = (value) => value === null || ['landscape', 'square', 'portrait', 'vertical', 'itch-cover'].includes(value);
 const target = { id, destination: text, format: (value) => value === 'gif' || value === 'mp4' };
 
+// Null puts an area back at its usual size.
+const size = (value) => value === null || (number(value) && value > 0);
+
 const INTENTS = {
   // Answered by the shell.
   ready: {},
@@ -17,6 +20,7 @@ const INTENTS = {
   showExport: { row: id },
   openPreview: { id },
   findRecording: { id },
+  setPanes: { side: size, timeline: size, exports: size },
   // Passed on to the workspace.
   open: { path: text },
   openProject: { id },
