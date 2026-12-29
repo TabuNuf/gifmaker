@@ -38,12 +38,17 @@ Why: a standard changed from inside each project slides, because every project s
 - The data, cache and Downloads folders can be pointed elsewhere with one setting, `GIFMAKER_HOME`. Tests and hand checks always set it.
   Why: a check must never touch Tabu's real projects or fill Downloads.
 
+- A change to a screen is checked by driving the real app with `test/support/runningApp.js`, on a scratch home, with a screenshot at the smallest and a large size.
+  Why: it drops files, draws and types as a person does, and it needs no test code inside the app.
+
 ## Encoding
 
 - Every encode starts from the recording, never from an earlier result.
   Why: each lossy pass over a compressed GIF adds damage that the next one cannot remove.
 - A site's limits live only in the `destinations` table, each row with its source and the date it was checked.
   Why: sites change their limits, and a number repeated in code would be missed.
+- A new compression stage or setting goes in only after a measurement of size against picture similarity (`ssim`).
+  Why: `gifsicle` after `gifski` looked like an obvious win on paper and made files larger.
 - A change to the quality ladder is judged on real gameplay, by looking at the result and its size.
   Why: made-up test videos compress very differently from a game.
 
@@ -62,5 +67,6 @@ Why: a standard changed from inside each project slides, because every project s
 ## Changelog
 
 - 2026-12-29: file created.
+- 2026-12-29: screens checked by driving the real app; compression measured before it goes in, from EPIC-002.
 - 2026-12-29: `gifsicle` dropped, since it lost more picture than `gifski`'s own quality setting for the same size.
 - 2026-12-29: stack, boundaries, tests, encoding, screens and release, from the interview and the first architecture.

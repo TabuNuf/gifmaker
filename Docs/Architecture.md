@@ -2,7 +2,7 @@
 
 GifMaker is built from modules wired in one composition root. The general rules are in `Docs/Standard/Core/03-Design.md`; this file holds this project's instance of them.
 
-Nothing here is built yet. This is the plan the first epic starts from.
+Built so far: EPIC-002. Not built yet: `squares`, `store`, the preview window, `sample` and the size estimate.
 
 ## The stack
 
@@ -39,7 +39,7 @@ flowchart LR
 | Domain | `src/domain/` | `geometry`, `recording`, `destinations`, `clips`, `squares`, `fit`, `export`, `workspace` | Lower domain modules only | Electron, `node:` built-ins, the interface, adapters |
 | Adapters | `src/adapters/` | `media`, `store`, `output` | The domain's public entries, `node:` built-ins | Electron, the interface, the shell, each other |
 | Shell | `src/shell/` | `bridge`, `windows`, `recordingProtocol`, `folders` | Electron, `node:` built-ins, the workspace's public entry | Adapters, the interface's internals |
-| Interface | `src/ui/` | `main`, `preview`, `components`, `styles` | Its own folder, browser APIs, the domain's `geometry` | Everything else in `src/`: it reaches the app only through the bridge the preload script gives it |
+| Interface | `src/ui/` | `main`, `preview` (later), `components`, `gallery`, `styles`, `words.js` | Its own folder, browser APIs, the domain's `geometry` | Everything else in `src/`: it reaches the app only through the bridge the preload script gives it |
 | Composition root | `src/main.js` | | Everything except `src/ui/` | |
 
 Domain order, low to high: geometry → recording → destinations → clips → squares → fit → export → workspace. A module may use any module before it.
@@ -66,14 +66,14 @@ It has its own test, which feeds it a forbidden import and expects a failure.
 | `squares` | Games and their saved squares | `SquareLibrary` | |
 | `fit` | The quality ladder, the search over it, and the size estimate from samples | `FitSearch`, `estimate` | An `Encoder` |
 | `export` | Which files to make, their names, and the queue that makes them | `ExportRun` | `FitSearch`, an `Output` |
-| `workspace` | The facade: every intent, the open project, the sheets, and events | `Workspace` | All ports and modules above |
+| `workspace` | The facade: every intent, the open project, the sheets, and events | `Workspace` | The `Encoder`, the `Output`, the names of missing tools. It makes the clip list, the fit search and each export run itself |
 | `media` | Reads a recording's facts, makes GIF and MP4 files, runs and stops the tools | `MediaTools` | Tool paths, the cache folder, a function that starts a process |
 | `store` | Projects and games as JSON files | `JsonStore` | The data folder |
 | `output` | Puts a finished file in Downloads under a free name | `DownloadsOutput` | The Downloads folder |
 | `bridge` | Checks each message from a window and passes it to the workspace; sends sheets back | `Bridge` | `Workspace`, `windows` |
-| `windows` | Opens the main and preview windows, remembers their size and place | `Windows` | |
+| `windows` | Opens the main window and keeps its page in place. The preview window, and remembering sizes, come with later epics | `Windows` | |
 | `folders` | Picks the data, cache and Downloads folders, moved by `GIFMAKER_HOME` | `chooseFolders` | |
-| `recordingProtocol` | Serves the open recording and results to the pages, in ranges so seeking works | `RecordingProtocol` | A function that returns the allowed files |
+| `recordingProtocol` | Serves the open recording to the pages, in ranges so seeking works. Results come with the preview window | `RecordingProtocol` | A function from an id to the open recording's path |
 
 The domain reaches the outside through three interfaces. Each is defined in the lowest module that uses it, and tests pass fakes for them:
 
@@ -183,7 +183,7 @@ One file is encoded at a time, since the tools already use every core. Export go
 
 - Windows run with `contextIsolation` and `sandbox` on and `nodeIntegration` off. The preload script exposes two functions: send an intent, listen for sheets.
 - The bridge knows a fixed list of intents and refuses any other, or one whose values have the wrong type.
-- `recordingProtocol` serves only the open recording and files in the cache folder. A page cannot ask for a path.
+- `recordingProtocol` serves only the open recording, by an id. A page cannot ask for a path.
 - Tools are started with a list of arguments, never a shell command line, so a file name cannot run anything.
 - No module outside `store`, `output` and `media`'s cache writes to disk. None opens a network connection.
 
