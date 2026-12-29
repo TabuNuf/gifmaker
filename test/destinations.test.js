@@ -1,0 +1,62 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { checkAgainst, destinations, findDestination, outputSize } from '../src/domain/destinations/index.js';
+
+// id, width, MB per format, first format, sound starts on
+const EXPECTED = [
+  ['steam-store', 1170, { gif: 5, mp4: 5 }, 'gif', false],
+  ['steam-event', 800, { gif: 5 }, 'gif', false],
+  ['itch-page', 960, { gif: 3 }, 'gif', false],
+  ['x', 1280, { gif: 15, mp4: 50 }, 'gif', true],
+  ['bluesky', 1280, { mp4: 20, gif: 20 }, 'mp4', true],
+  ['mastodon', 1280, { mp4: 16, gif: 16 }, 'mp4', false],
+  ['instagram', 1080, { mp4: 50 }, 'mp4', true],
+  ['facebook', 1080, { mp4: 50, gif: 10 }, 'mp4', true],
+  ['reddit', 1080, { gif: 20, mp4: 50 }, 'gif', true],
+  ['anywhere', 800, { gif: 10, mp4: 10 }, 'gif', true],
+];
+
+test('every row has its numbers, formats and sound tick', () => {
+  assert.deepEqual(destinations.map((row) => row.id), EXPECTED.map(([id]) => id));
+  for (const [id, width, megabytes, first, sound] of EXPECTED) {
+    const row = findDestination(id);
+    assert.equal(row.width, width, id);
+    assert.deepEqual(row.bytes, Object.fromEntries(Object.entries(megabytes).map(([f, n]) => [f, n * 1_000_000])), id);
+    assert.deepEqual([...row.formats].sort(), Object.keys(megabytes).sort(), id);
+    assert.equal(row.firstFormat, first, id);
+    assert.equal(row.formats[0], first, id);
+    assert.equal(row.soundStartsOn, sound, id);
+    assert.equal(row.checked, '2026-12-29', id);
+    assert.ok(row.source, id);
+    assert.ok(Object.isFrozen(row) && Object.isFrozen(row.bytes), id);
+  }
+  assert.throws(() => findDestination('nowhere'), { key: 'destinations.unknown' });
+});
+
+test('the output size is even, inside every limit and never larger than the crop', () => {
+  const hd = { width: 1920, height: 1080 };
+  assert.deepEqual(outputSize('steam-store', 'gif', hd), { width: 1170, height: 658 });
+  assert.deepEqual(outputSize('x', 'gif', hd), { width: 1280, height: 720 });
+  assert.deepEqual(outputSize('x', 'gif', { width: 1000, height: 1500 }), { width: 720, height: 1080 });
+  assert.deepEqual(outputSize('mastodon', 'gif', { width: 1000, height: 1000 }), { width: 960, height: 960 });
+  assert.deepEqual(outputSize('mastodon', 'mp4', { width: 1000, height: 1000 }), { width: 1000, height: 1000 });
+  assert.deepEqual(outputSize('instagram', 'mp4', { width: 1080, height: 2400 }), { width: 864, height: 1920 });
+  assert.deepEqual(outputSize('x', 'mp4', { width: 301, height: 201 }), { width: 300, height: 200 });
+});
+
+test('X refuses too many frames or pixels in a GIF only', () => {
+  const clip = { seconds: 14, width: 800, height: 600, framesPerSecond: 25 };
+  assert.deepEqual(checkAgainst('x', 'gif', clip), []);
+  assert.deepEqual(checkAgainst('x', 'gif', { ...clip, seconds: 14.1 }), ['tooManyFrames']);
+  assert.deepEqual(checkAgainst('x', 'gif', { ...clip, width: 1280, height: 720 }), ['tooManyPixels']);
+  assert.deepEqual(checkAgainst('x', 'mp4', { ...clip, seconds: 60, width: 1920, height: 1080 }), []);
+});
+
+test('Mastodon limits one frame, Instagram the length and frame rate', () => {
+  const clip = { seconds: 5, width: 1280, height: 720, framesPerSecond: 25 };
+  assert.deepEqual(checkAgainst('mastodon', 'gif', clip), []);
+  assert.deepEqual(checkAgainst('mastodon', 'gif', { ...clip, height: 722 }), ['tooManyPixels']);
+  assert.deepEqual(checkAgainst('instagram', 'mp4', { ...clip, seconds: 3, framesPerSecond: 23 }), []);
+  assert.deepEqual(checkAgainst('instagram', 'mp4', { ...clip, seconds: 2.9, framesPerSecond: 20 }), ['tooShort', 'tooSlow']);
+  assert.deepEqual(checkAgainst('steam-store', 'gif', { ...clip, seconds: 12.5 }), ['tooLong']);
+});

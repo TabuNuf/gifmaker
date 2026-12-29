@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ClipList } from '../src/domain/clips/index.js';
+
+const recording = { path: '/r/boss.mp4', width: 1920, height: 1080, seconds: 20, framesPerSecond: 60, hasSound: true };
+const square = { x: 0.1, y: 0.1, width: 0.5, height: 0.5 };
+const times = ({ start, end }) => [start, end];
+
+function listWithOne(facts = recording) {
+  const list = new ClipList(facts);
+  return [list, list.add('boss', square, 2).id];
+}
+
+test('a new clip lasts 5 seconds or to the end', () => {
+  const list = new ClipList(recording);
+  assert.deepEqual(times(list.add('a', square, 2)), [2, 7]);
+  assert.deepEqual(times(list.add('b', square, 18)), [18, 20]);
+  assert.deepEqual(times(list.add('c', square, 30)), [19.5, 20]);
+  assert.deepEqual(times(list.add('d', square, -3)), [0, 5]);
+  assert.deepEqual(list.clips().map((clip) => clip.name), ['a', 'b', 'c', 'd']);
+  assert.equal(new Set(list.clips().map((clip) => clip.id)).size, 4);
+  assert.ok(list.clips()[0].included);
+});
+
+test('rename, move and include', () => {
+  const [list, id] = listWithOne();
+  assert.equal(list.rename(id, 'end').name, 'end');
+  assert.deepEqual(times(list.move(id, 10)), [10, 15]);
+  assert.deepEqual(times(list.move(id, 99)), [15, 20]);
+  assert.deepEqual(times(list.move(id, -1)), [0, 5]);
+  assert.equal(list.include(id, false).included, false);
+});
+
+test('trim keeps at least half a second inside the recording', () => {
+  const [list, id] = listWithOne();
+  assert.deepEqual(times(list.trim(id, 9, 8)), [9, 9.5]);
+  assert.deepEqual(times(list.trim(id, -5, 40)), [0, 20]);
+  assert.deepEqual(times(list.trim(id, 25, 20)), [19.5, 20]);
+  list.trim(id, 2, 7);
+  assert.deepEqual(times(list.trim(id, 8, 7)), [6.5, 7]);
+  assert.deepEqual(times(list.trim(id, 6.5, 1)), [6.5, 7]);
+  assert.throws(() => list.trim(id, NaN, 3), { key: 'clips.time' });
+});
+
+test('reshape keeps the square inside the picture', () => {
+  const [list, id] = listWithOne();
+  const reshaped = list.reshape(id, { x: 0.9, y: -1, width: 0.5, height: 0.001 });
+  assert.deepEqual(reshaped.square, { x: 0.5, y: 0, width: 0.5, height: 64 / 1080 });
+});
+
+test('duplicate copies everything under a new id, remove deletes', () => {
+  const [list, id] = listWithOne();
+  list.setTargets(id, [{ destination: 'x', format: 'gif' }]);
+  const second = list.duplicate(id);
+  assert.notEqual(second.id, id);
+  assert.deepEqual({ ...second, id }, list.clips()[0]);
+  list.remove(id);
+  assert.deepEqual(list.clips().map((clip) => clip.id), [second.id]);
+});
+
+test('targets take formats and sound ticks from the row', () => {
+  const [list, id] = listWithOne();
+  const { targets } = list.setTargets(id, [
+    { destination: 'mastodon', format: 'mp4' },
+    { destination: 'x', format: 'gif', sound: true },
+    { destination: 'x', format: 'mp4' },
+    { destination: 'x', format: 'mp4', sound: false },
+  ]);
+  assert.deepEqual(targets, [
+    { destination: 'x', format: 'gif', sound: false },
+    { destination: 'x', format: 'mp4', sound: false },
+    { destination: 'mastodon', format: 'mp4', sound: false },
+  ]);
+  assert.equal(list.setTargets(id, [{ destination: 'x', format: 'mp4' }]).targets[0].sound, true);
+  assert.throws(() => list.setTargets(id, [{ destination: 'instagram', format: 'gif' }]), { key: 'clips.format' });
+  const [silent, other] = listWithOne({ ...recording, hasSound: false });
+  assert.equal(silent.setTargets(other, [{ destination: 'x', format: 'mp4', sound: true }]).targets[0].sound, false);
+});
+
+test('unknown ids are refused and callers cannot change the list', () => {
+  const [list, id] = listWithOne();
+  for (const command of ['rename', 'move', 'trim', 'reshape', 'duplicate', 'remove', 'setTargets', 'include']) {
+    assert.throws(() => list[command]('nothing', 1, 2), { name: 'RangeError', key: 'clips.unknown' }, command);
+  }
+  const clip = list.clips()[0];
+  clip.square.x = 0.9;
+  clip.targets.push({});
+  clip.name = 'changed';
+  assert.deepEqual([list.clips()[0].square.x, list.clips()[0].targets, list.clips()[0].name], [0.1, [], 'boss']);
+  assert.equal(list.clips()[0].id, id);
+});
