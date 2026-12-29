@@ -85,6 +85,21 @@ export function reshapeTo(square, shape, picture) {
   return around(ratio, clamp(Math.sqrt(area * ratio), ...widths(ratio, picture)), ...centre(square, picture), picture);
 }
 
+// A square of this ratio, as wide as this one where there is room, so a typed width keeps its number.
+export function withRatio(square, ratio, picture) {
+  const { width } = toPixels(square, picture);
+  return around(ratio, clamp(width, ...widths(ratio, picture)), ...centre(square, picture), picture);
+}
+
+// A square of this many pixels, rounded to even, around the same middle where there is room.
+export function resizeTo(square, size, picture) {
+  const min = smallest(picture);
+  const width = clamp(even(size.width) / picture.width, min.width, 1);
+  const height = clamp(even(size.height) / picture.height, min.height, 1);
+  const [cx, cy] = [square.x + square.width / 2, square.y + square.height / 2];
+  return keepInside({ x: cx - width / 2, y: cy - height / 2, width, height }, picture);
+}
+
 // The opposite edge or corner stays; a side handle grows the other axis around its middle.
 function resizeLocked(square, handle, dx, dy, shape, picture) {
   const ratio = shape.width / shape.height;

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  HANDLES, fitWithin, keepInside, largestInside, move, resize, shapeOf, shapes, squareFromPoints, toPixels,
+  HANDLES, fitWithin, keepInside, largestInside, move, resize, resizeTo, shapeOf, shapes, squareFromPoints, toPixels, withRatio,
 } from '../src/domain/geometry/index.js';
 
 const picture = { width: 1280, height: 640 };
@@ -155,4 +155,26 @@ test('a square that has the shape is left as it is, and a picture too small keep
   const small = { width: 100, height: 200 };
   const wide = fitWithin(rect(0, 0, 1, 1), shapeOf('landscape'), small);
   near(wide, rect(0, (1 - 56.25 / 200) / 2, 1, 56.25 / 200));
+});
+
+test('a ratio keeps the width where there is room, around the same middle', () => {
+  const start = resizeTo(rect(0.25, 0.25, 0.5, 0.5), { width: 1280, height: 600 }, full);
+  assert.deepEqual(toPixels(withRatio(start, 16 / 10, full), full), rect(320, 140, 1280, 800));
+  assert.deepEqual(toPixels(withRatio(rect(0, 0, 1, 1), 16 / 10, full), full), rect(96, 0, 1728, 1080));
+  for (const ratio of [0.001, 1000]) {
+    const made = withRatio(start, ratio, full);
+    assert.ok(inside(made) && Math.min(made.width * full.width, made.height * full.height) > 0, String(ratio));
+  }
+});
+
+test('a size in pixels is kept to the pixel, even, and inside the picture', () => {
+  const sizes = [[1280, 800, 1280, 800], [501, 333, 502, 334], [1, 99999, 64, 1080]];
+  for (const [width, height, across, down] of sizes) {
+    for (const start of [rect(0.25, 0.25, 0.5, 0.5), rect(0.9, 0.9, 0.1, 0.1)]) {
+      const made = resizeTo(start, { width, height }, full);
+      const pixels = toPixels(made, full);
+      assert.deepEqual([pixels.width, pixels.height], [across, down]);
+      assert.ok(inside(made));
+    }
+  }
 });

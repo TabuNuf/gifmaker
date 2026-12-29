@@ -48,6 +48,9 @@ export const words = Object.freeze({
     shapes: 'Shapes',
     shape: 'Shape',
     free: 'Free',
+    ratio: 'Ratio',
+    width: 'Square width in pixels',
+    height: 'Square height in pixels',
     names: Object.freeze({ landscape: 'Landscape', square: 'Square', portrait: 'Portrait', vertical: 'Vertical', 'itch-cover': 'itch.io cover' }),
     labels: Object.freeze({
       landscape: 'Landscape 16:9', square: 'Square 1:1', portrait: 'Portrait 4:5', vertical: 'Vertical 9:16', 'itch-cover': 'itch.io cover',

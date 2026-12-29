@@ -287,3 +287,5 @@ body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 .shape-line .select { flex: 1; }
 .clip-body .shape-line .text-field { flex: 1; width: 0; }
 .shape-line .button { min-width: 96px; }
+.free-size { display: flex; align-items: center; gap: var(--space-1); }
+.clip-body .free-size .text-field { flex: 1; width: 0; min-height: 24px; }

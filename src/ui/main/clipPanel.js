@@ -2,6 +2,7 @@
 import { button, textField, tickBox } from '../components/index.js';
 import { words } from '../words.js';
 import { createDestinationRow } from './destinationRow.js';
+import { createFreeSize } from './freeSize.js';
 import { createLoopControl } from './loopControl.js';
 import { createShapeControl } from './shapeControl.js';
 import { formatTime } from './time.js';
@@ -34,7 +35,8 @@ export function createClipPanel({ send }) {
   const include = tickBox({ label: words.panel.include, onChange: (included) => send({ type: 'includeClip', id: clip.id, included }) });
   const loop = createLoopControl({ send, clipId: () => clip.id });
   const shape = createShapeControl({ send });
-  body.append(nameLine, times, include, shape.element, loop.element);
+  const freeSize = createFreeSize({ send });
+  body.append(nameLine, times, include, shape.element, freeSize.element, loop.element);
   make('h2', '', body).textContent = words.panel.destinations;
   const list = make('ul', 'destinations', body);
   let rows = null;
@@ -62,6 +64,7 @@ export function createClipPanel({ send }) {
       const line = words.panel.times(formatTime(clip.start), formatTime(clip.end), formatLength(length));
       times.textContent = clip.playedSeconds === length ? line : words.panel.playing(line, formatLength(clip.playedSeconds));
       shape.update(clip, sheet);
+      freeSize.update(clip, sheet);
       loop.update(clip);
       include.input.checked = clip.included;
       for (const row of rows) row.update(clip, { hasSound: sheet.recording.hasSound, steamPage: sheet.steamPage });
