@@ -15,6 +15,11 @@ const INTENTS = {
   openPreview: { id },
   // Passed on to the workspace.
   open: { path: text },
+  openProject: { id },
+  newProject: {},
+  renameProject: { id, name: text },
+  removeProject: { id },
+  showProjects: {},
   selectClip: { id },
   addClip: { name: text, square, start: number },
   renameClip: { id, name: text },

@@ -4,7 +4,11 @@ import { checkAgainst, destinations, findDestination, outputSize } from '../dest
 import { playedSeconds, tooLongToBounce } from '../clips/index.js';
 import { ladder } from '../fit/index.js';
 
-const fileName = (path) => path.slice(path.lastIndexOf('/') + 1);
+export const fileName = (path) => path.slice(path.lastIndexOf('/') + 1);
+
+// A project's row in the list of all of them.
+export const projectSummary = ({ id, name, recording, clips, changed }) => (
+  { id, name, recording: fileName(recording.path), clips: clips.length, changed });
 
 // A GIF is judged at the ladder's last step: what breaks there breaks at every step.
 function problems(clip, target, recording) {
@@ -41,7 +45,7 @@ function clipSheet(clip, recording) {
 
 const PANEL = destinations.map(({ id, formats, firstFormat, width, bytes }) => ({ id, formats, firstFormat, width, bytes }));
 
-export function buildMainSheet({ recording, recordingId, clips, selected, notice, missingTools, opening, exports }) {
+export function buildMainSheet({ recording, recordingId, clips, selected, notice, missingTools, opening, exports, projects, project }) {
   return structuredClone({
     recording: recording && { id: recordingId, name: fileName(recording.path), ...recording },
     clips: clips.map((clip) => clipSheet(clip, recording)),
@@ -51,6 +55,8 @@ export function buildMainSheet({ recording, recordingId, clips, selected, notice
     missingTools,
     opening,
     exports,
+    projects,
+    project,
   });
 }
 

@@ -114,6 +114,12 @@ export const words = Object.freeze({
     'export.failed': 'The file could not be saved. Check the Downloads folder, then export again.',
   }),
   notices: Object.freeze({
+    'project.notSaved': 'The project could not be saved. Your clips are still here, and the next change tries again.',
+    'project.unreadable': 'That project could not be read. Its file is left as it is.',
+    'project.notRemoved': 'The project could not be deleted.',
+    'recording.moved': 'The recording is no longer where it was. Put it back, then open the project again.',
+    'recording.different': 'The file there is not the recording this project was made of.',
+    'recording.missing': 'That file is not there. Choose an MP4 recording.',
     'recording.notMp4': 'That file is not an MP4. Choose an MP4 recording.',
     'recording.noVideo': 'That file has no picture. Choose a recording with video.',
     'recording.unreadable': 'That file could not be read. Check that it plays, then open it again.',

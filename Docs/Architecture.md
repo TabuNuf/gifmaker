@@ -142,6 +142,22 @@ classDiagram
     +rename(id, name)
     +remove(id)
   }
+  class OpenProject {
+    +edit(intent)
+    +exportRun(tools)
+    +exportRows()
+    +data()
+  }
+  class Saving {
+    +touch()
+    +flush()
+    +settle()
+    +discard()
+  }
+  class Shelf {
+    +projects()
+    +refresh()
+  }
   class FitSearch {
     +run(recording, clip, target, signal)
   }
@@ -167,8 +183,14 @@ classDiagram
     <<interface>>
     +place(file, folder, name)
   }
-  Workspace --> Recording
-  Workspace --> ClipList
+  Workspace --> OpenProject
+  Workspace --> Saving
+  Workspace --> Shelf
+  OpenProject --> Recording
+  OpenProject --> ClipList
+  OpenProject --> ExportRun
+  Saving --> ProjectLibrary
+  Shelf --> ProjectLibrary
   Workspace --> SquareLibrary
   Workspace --> ExportRun
   Workspace --> ProjectLibrary

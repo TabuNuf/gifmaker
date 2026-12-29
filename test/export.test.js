@@ -24,7 +24,7 @@ function setup(clips, answer = () => ({ fits: true, file: 'f', bytes: 10 })) {
       return `/Downloads/${folder}/${name}`;
     },
   };
-  const run = new ExportRun({ recording, clips, fitSearch, output, onChange: (rows) => changes.push(rows) });
+  const run = new ExportRun({ recording, folder: 'boss fight.v2', clips, fitSearch, output, onChange: (rows) => changes.push(rows) });
   return { run, searched, placed, changes };
 }
 

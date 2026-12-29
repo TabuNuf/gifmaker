@@ -40,6 +40,11 @@ export class MediaTools {
 
   async probe(path) {
     this.#require('ffprobe');
+    // A recording that is gone is told apart from one that cannot be read.
+    await stat(path).catch((cause) => {
+      if (cause.code !== 'ENOENT' && cause.code !== 'ENOTDIR') return;
+      throw Object.assign(new Error('recording.missing', { cause }), { key: 'recording.missing' });
+    });
     let text;
     try {
       text = await readOutput(this.#startProcess, this.#tools.ffprobe, probeArgs(path));

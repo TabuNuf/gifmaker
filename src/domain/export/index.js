@@ -2,13 +2,14 @@
 //
 // Output, given to ExportRun:
 //   place(file, folder, name) -> Promise<path>: puts the finished file in `folder`, under `name` or the
-//   next free one; `folder` is the recording's name without extension, `name` like `boss-x.gif`.
+//   next free one; `folder` is the project's name, `name` like `boss-x.gif`.
 import { tooLongToBounce } from '../clips/index.js';
 import { findDestination } from '../destinations/index.js';
 import { fileName, folderName } from './names.js';
 
 export class ExportRun {
   #recording;
+  #folder;
   #fitSearch;
   #output;
   #onChange;
@@ -17,8 +18,9 @@ export class ExportRun {
   #done = null;
 
   // `clips` are plain clips, copied so that later edits do not reach this run.
-  constructor({ recording, clips, fitSearch, output, onChange = () => {} }) {
+  constructor({ recording, folder, clips, fitSearch, output, onChange = () => {} }) {
     this.#recording = recording;
+    this.#folder = folderName(folder);
     this.#fitSearch = fitSearch;
     this.#output = output;
     this.#onChange = onChange;
@@ -78,7 +80,7 @@ export class ExportRun {
       signal.throwIfAborted();
       if (!result.fits) return { state: 'doesNotFit', bytes: result.bytes };
       const name = fileName(clip.name, target.destination, target.format);
-      const path = await this.#output.place(result.file, folderName(this.#recording.path), name);
+      const path = await this.#output.place(result.file, this.#folder, name);
       return { state: 'done', bytes: result.bytes, path };
     } catch (error) {
       if (signal.aborted) return { state: 'cancelled' };

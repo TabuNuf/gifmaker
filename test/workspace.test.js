@@ -1,21 +1,26 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { ProjectLibrary } from '../src/domain/projects/index.js';
 import { Workspace } from '../src/domain/workspace/index.js';
+import { counters, memoryStore } from './support/memoryStore.js';
 
 const square = { x: 0, y: 0, width: 0.5, height: 0.5 };
 const facts = { width: 1920, height: 1080, seconds: 60, framesPerSecond: 60, hasSound: true };
 
-function setUp({ probe, encode } = {}) {
+function setUp({ probe, encode, store = memoryStore(), saveDelay = 0 } = {}) {
   const jobs = [];
   const placed = [];
+  const library = new ProjectLibrary({ store, ...counters() });
   const workspace = new Workspace({
+    library,
+    saveDelay,
     encoder: {
       probe: probe ?? (async (path) => ({ path, ...facts })),
       encode: encode ?? (async (job) => { jobs.push(job); return { file: '/cache/a', bytes: 1000 }; }),
     },
     output: { place: async (file, folder, name) => { placed.push(`${folder}/${name}`); return `/d/${folder}/${name}`; } },
   });
-  return { workspace, jobs, placed, sheet: () => workspace.mainSheet() };
+  return { workspace, store, library, jobs, placed, sheet: () => workspace.mainSheet() };
 }
 
 const act = (workspace, ...intents) => intents.reduce((before, intent) => before.then(() => workspace.apply(intent)), Promise.resolve());
@@ -165,4 +170,128 @@ test('the preview gets the recording and the selected clip, or no clip', async (
   });
   await act(workspace, { type: 'removeClip', id: 'clip-1' });
   assert.equal(workspace.previewSheet().clip, null);
+});
+
+const ticked = [
+  { type: 'addClip', name: 'Jump', square, start: 2 },
+  { type: 'setTarget', id: 'clip-1', destination: 'x', format: 'gif', on: true },
+];
+const names = (sheet) => sheet().clips.map(({ name }) => name);
+
+test('a new app on the same store brings back the clips and the export list', async () => {
+  const first = setUp();
+  await first.workspace.open('/v/Boss fight.mp4');
+  await act(first.workspace, ...ticked, { type: 'startExport' });
+  await first.workspace.flush();
+  const second = setUp({ store: first.store });
+  await second.workspace.loadProjects();
+  assert.deepEqual(second.sheet().projects.map(({ name, recording, clips }) => [name, recording, clips]), [['Boss fight', 'Boss fight.mp4', 1]]);
+  assert.equal(second.sheet().project, null);
+  await second.workspace.open('/v/Boss fight.mp4');
+  assert.deepEqual(second.sheet().clips, first.sheet().clips);
+  assert.deepEqual(second.sheet().exports, first.sheet().exports);
+  assert.equal(second.sheet().exports.rows[0].path, '/d/Boss fight/Jump-x.gif');
+  assert.equal(second.store.files.size, 1);
+});
+
+test('two projects share a recording, each with its own clips and a new recording id', async () => {
+  const { workspace, sheet } = setUp();
+  await act(workspace, { type: 'open', path: '/v/a.mp4' }, ticked[0]);
+  const [first, id] = [sheet().project.id, sheet().recording.id];
+  await act(workspace, { type: 'newProject' });
+  assert.deepEqual([sheet().project.name, sheet().clips, sheet().recording.id === id], ['a 2', [], false]);
+  await act(workspace, { type: 'addClip', name: 'Hit', square, start: 0 }, { type: 'openProject', id: first });
+  assert.deepEqual(names(sheet), ['Jump']);
+  await act(workspace, { type: 'showProjects' });
+  assert.deepEqual([sheet().recording, sheet().project, sheet().clips, workspace.previewSheet().clip], [null, null, [], null]);
+  assert.deepEqual(sheet().projects.map(({ name, clips }) => [name, clips]), [['a 2', 1], ['a', 1]]);
+  // The one changed last is the one a dropped recording opens.
+  await act(workspace, { type: 'open', path: '/v/a.mp4' });
+  assert.deepEqual(names(sheet), ['Hit']);
+});
+
+test('edits are saved half a second after the last one', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { workspace, store } = setUp({ saveDelay: 500 });
+  await act(workspace, { type: 'open', path: '/a.mp4' });
+  const before = store.saved;
+  await act(workspace, ticked[0]);
+  t.mock.timers.tick(400);
+  await act(workspace, ticked[1]);
+  t.mock.timers.tick(400);
+  assert.equal(store.saved, before);
+  t.mock.timers.tick(100);
+  await workspace.flush();
+  assert.equal(store.saved, before + 1);
+});
+
+test('a save that fails keeps the clips, says so, holds the project open and tries again', async () => {
+  const { workspace, store, sheet } = setUp();
+  await act(workspace, { type: 'open', path: '/a.mp4' });
+  store.failing = true;
+  await act(workspace, ticked[0]);
+  await workspace.flush();
+  assert.deepEqual([sheet().notice.key, names(sheet)], ['project.notSaved', ['Jump']]);
+  for (const intent of [{ type: 'showProjects' }, { type: 'newProject' }, { type: 'open', path: '/b.mp4' }]) {
+    await act(workspace, intent);
+    assert.deepEqual([sheet().notice.key, names(sheet), sheet().recording.name], ['project.notSaved', ['Jump'], 'a.mp4']);
+  }
+  store.failing = false;
+  await act(workspace, { type: 'renameClip', id: 'clip-1', name: 'Kept' });
+  await workspace.flush();
+  assert.equal(sheet().notice, null);
+  assert.equal(JSON.parse(store.files.get('p1')).clips[0].name, 'Kept');
+});
+
+test('a missing or changed recording opens nothing and names the project', async () => {
+  const here = { '/a.mp4': facts };
+  const { workspace, sheet } = setUp({ probe: async (path) => {
+    if (!here[path]) throw Object.assign(new Error(), { key: 'recording.missing' });
+    return { path, ...here[path] };
+  } });
+  await act(workspace, { type: 'open', path: '/a.mp4' }, ticked[0], { type: 'showProjects' });
+  delete here['/a.mp4'];
+  await act(workspace, { type: 'openProject', id: 'p1' });
+  assert.deepEqual([sheet().notice, sheet().recording], [{ key: 'recording.moved', id: 'p1', name: 'a.mp4' }, null]);
+  here['/a.mp4'] = { ...facts, seconds: 3 };
+  await act(workspace, { type: 'openProject', id: 'p1' });
+  assert.equal(sheet().notice.key, 'recording.different');
+  // Dropped, the other video gets a project of its own and the old clips stay whole.
+  await act(workspace, { type: 'open', path: '/a.mp4' });
+  assert.deepEqual([sheet().project.name, sheet().clips], ['a 2', []]);
+});
+
+test('rename and delete, and the open project stays during an export', async () => {
+  let release;
+  const held = new Promise((done) => { release = done; });
+  const { workspace, store, placed, sheet } = setUp({ encode: async () => { await held; return { file: '/c', bytes: 1 }; } });
+  await act(workspace, { type: 'open', path: '/a.mp4' }, ...ticked, { type: 'renameProject', id: 'p1', name: ' Trailer/1 ' });
+  assert.equal(sheet().project.name, 'Trailer/1');
+  const exporting = workspace.apply({ type: 'startExport' });
+  for (const intent of [{ type: 'showProjects' }, { type: 'newProject' }, { type: 'openProject', id: 'p1' }, { type: 'removeProject', id: 'p1' }]) {
+    await act(workspace, intent);
+    assert.deepEqual([sheet().notice.key, sheet().project.id], ['recording.exporting', 'p1']);
+  }
+  await act(workspace, { type: 'renameProject', id: 'p1', name: 'Later' });
+  release();
+  await exporting;
+  assert.deepEqual(placed, ['Trailer-1/Jump-x.gif']);
+  await act(workspace, ticked[0], { type: 'removeProject', id: 'p1' });
+  await workspace.flush();
+  assert.deepEqual([sheet().project, sheet().projects, store.files.size], [null, [], 0]);
+});
+
+test('an edit made while another project is read is saved first', async () => {
+  let release;
+  const { workspace, store, sheet } = setUp({ probe: async (path) => {
+    if (path === '/b.mp4') await new Promise((done) => { release = done; });
+    return { path, ...facts };
+  } });
+  await workspace.open('/a.mp4');
+  const opening = workspace.open('/b.mp4');
+  await act(workspace, ticked[0]);
+  release();
+  await opening;
+  assert.equal(sheet().recording.name, 'b.mp4');
+  assert.equal(JSON.parse(store.files.get('p1')).clips.length, 1);
 });

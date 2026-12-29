@@ -1,16 +1,22 @@
 // Composition root: creates the modules and passes in what they need.
 import { app, dialog, ipcMain, Menu, protocol, shell } from 'electron';
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findTools, MediaTools } from './adapters/media/index.js';
 import { DownloadsOutput } from './adapters/output/index.js';
+import { JsonStore } from './adapters/store/index.js';
+import { ProjectLibrary } from './domain/projects/index.js';
 import { Workspace } from './domain/workspace/index.js';
 import { Bridge } from './shell/bridge/index.js';
 import { chooseFolders } from './shell/folders/index.js';
 import { PRIVILEGES, RecordingProtocol, SCHEME } from './shell/recordingProtocol/index.js';
 import { Windows } from './shell/windows/index.js';
+
+// A quit waits this long for the last save, and no longer.
+const SAVE_LIMIT = 2000;
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -43,7 +49,10 @@ async function start() {
   // Results of the last session are of no use without its clips.
   await media.clearCache();
   const output = new DownloadsOutput({ downloads: folders.downloads });
-  const workspace = new Workspace({ encoder: media, output, missingTools: media.missingTools() });
+  const store = new JsonStore({ folder: folders.data });
+  const library = new ProjectLibrary({ store, now: Date.now, newId: randomUUID });
+  const workspace = new Workspace({ encoder: media, output, library, missingTools: media.missingTools() });
+  await workspace.loadProjects();
   const windows = new Windows({
     page: here('./ui/main/index.html'),
     previewPage: here('./ui/preview/index.html'),
@@ -66,8 +75,18 @@ async function start() {
   ]));
   windows.openMain();
   app.on('activate', () => windows.openMain());
-  // An encode would otherwise go on after the window is gone.
-  app.on('before-quit', () => workspace.cancelExport());
+  let saved = false;
+  app.on('before-quit', (event) => {
+    // An encode would otherwise go on after the window is gone.
+    workspace.cancelExport();
+    if (saved) return;
+    event.preventDefault();
+    const limit = new Promise((resolve) => { setTimeout(resolve, SAVE_LIMIT); });
+    Promise.race([workspace.flush(), limit]).finally(() => {
+      saved = true;
+      app.quit();
+    });
+  });
 }
 
 app.whenReady().then(start);

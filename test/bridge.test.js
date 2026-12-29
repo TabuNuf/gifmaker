@@ -85,3 +85,14 @@ test('Finder shows only a file the export list made', async () => {
   for (const row of ['r1', 'r2', '/etc/passwd']) await bridge.receive({ type: 'showExport', row });
   assert.deepEqual(seen.shown, ['/d/a.gif']);
 });
+
+test('the project intents take an id and a name, and nothing else', async () => {
+  const { bridge, seen } = setUp();
+  const known = [{ type: 'openProject', id: 'a' }, { type: 'newProject' }, { type: 'renameProject', id: 'a', name: 'B' },
+    { type: 'removeProject', id: 'a' }, { type: 'showProjects' }];
+  for (const message of known) assert.equal(await bridge.receive(message), true, message.type);
+  assert.deepEqual(seen.applied, known);
+  for (const message of [{ type: 'openProject' }, { type: 'renameProject', id: 'a', name: '' }, { type: 'showProjects', path: '/a' }]) {
+    assert.equal(await bridge.receive(message), false);
+  }
+});

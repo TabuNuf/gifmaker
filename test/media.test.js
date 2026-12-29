@@ -156,3 +156,9 @@ test('an MP4 is made once by quality, or in two passes by size', async (t) => {
   assert.ok(calls.slice(1).every((c) => !c.args.includes('0:a:0') && c.args.includes('-an')));
   assert.equal((await left()).length, 2);
 });
+
+test('a recording that is not there is told apart from one that cannot be read', async (t) => {
+  const folder = await scratchFolder(t);
+  const media = new MediaTools({ tools, cacheFolder: folder, startProcess: () => { throw new Error('not started'); } });
+  await assert.rejects(media.probe(join(folder, 'gone.mp4')), { key: 'recording.missing' });
+});
