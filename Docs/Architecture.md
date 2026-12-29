@@ -2,7 +2,7 @@
 
 GifMaker is built from modules wired in one composition root. The general rules are in `Docs/Standard/Core/03-Design.md`; this file holds this project's instance of them.
 
-Built so far: EPIC-002 and EPIC-003. EPIC-004 builds `squares`, `results` and the preview's Result view.
+Built so far: EPIC-002, EPIC-003 and EPIC-004, which together are version one.
 
 ## The stack
 
@@ -68,7 +68,7 @@ It has its own test, which feeds it a forbidden import and expects a failure.
 | `export` | Which files to make, their names, and the queue that makes them | `ExportRun` | `FitSearch`, an `Output` |
 | `results` | The real files of the clips, made in the background, their sizes, and when they are out of date | `Results` | An `Encoder` |
 | `projects` | The saved projects: make, list, rename, delete, point at a moved recording, and check what is read | `ProjectLibrary` | A `Store` |
-| `workspace` | The facade: every intent, the open project, the sheets, and events | `Workspace` | The `Encoder`, the `Output`, the `ProjectLibrary`, the `SquareLibrary`, the names of missing tools. It makes its own parts: `Exporting` runs an export, `Sources` reads the next project and its recording, `Saving` writes the open one, and `Shelf` lists them all |
+| `workspace` | The facade: every intent, the open project, the sheets, and events | `Workspace` | The `Encoder`, the `Output`, the `ProjectLibrary`, the `SquareLibrary`, the names of missing tools. It makes its own parts: `Exporting` runs an export, `Sources` reads the next project and its recording, `Saving` writes the open one, `Shelf` lists them all, and `Games` handles the game and its saved squares |
 | `media` | Reads a recording's facts, makes GIF and MP4 files, runs and stops the tools | `MediaTools` | Tool paths, the cache folder, a function that starts a process |
 | `store` | Projects as JSON files, one each, and the games in one file, written whole or not at all | `JsonStore`, `GamesFile` | The data folder |
 | `output` | Puts a finished file in Downloads under a free name | `DownloadsOutput` | The Downloads folder |
@@ -97,6 +97,9 @@ classDiagram
     +mainSheet()
     +previewSheet()
     +recordingPath(id)
+    +resultFor(id)
+    +stopBackground()
+    +flush()
   }
   class Recording {
     +path
@@ -195,6 +198,12 @@ classDiagram
     +load()
     +save(games)
   }
+  class Games {
+    +adopt(open)
+    +apply(open, intent)
+    +facts(gameId)
+    +settled()
+  }
   class FitSearch {
     +run(recording, clip, target, signal)
   }
@@ -229,7 +238,9 @@ classDiagram
   OpenProject --> ExportRun
   Saving --> ProjectLibrary
   Shelf --> ProjectLibrary
-  Workspace --> SquareLibrary
+  Workspace --> Games
+  Games --> SquareLibrary
+  Games --> OpenProject
   Workspace --> Results
   Results --> FitSearch
   SquareLibrary --> GameStore
@@ -281,7 +292,7 @@ Destinations and ladder steps differ only in numbers, so they are table rows and
 
 ## Known hubs
 
-`Workspace` takes a piece of every feature. Export runs live in `Exporting` and reading the next project in `Sources`, both inside the module, since T-003.17. The background work lives in `results`, a module of its own.
+`Workspace` takes a piece of every feature. Export runs live in `Exporting` and reading the next project in `Sources`, both inside the module, since T-003.17. The background work lives in `results`, a module of its own, and saved squares in `Games`. The facade stands at 293 lines, so the next feature starts by moving the switch between projects (`#switchTo` and what calls it) into a class of its own.
 
 ## Departures
 

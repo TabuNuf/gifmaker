@@ -56,6 +56,10 @@ Why: a standard changed from inside each project slides, because every project s
   Why: sites change their limits, and a number repeated in code would be missed.
 - A new compression stage or setting goes in only after a measurement of size against picture similarity (`ssim`).
   Why: `gifsicle` after `gifski` looked like an obvious win on paper and made files larger.
+- A size is shown only when it was measured on the real file, never guessed from samples.
+  Why: on six clips of Tabu's gameplay, estimates from short samples missed by up to several times, while the whole file took seconds.
+- A recording's frame rate is the grid its frames stand on (`r_frame_rate`), not their average.
+  Why: Bandicam leaves out still frames, and a 60 frames per second recording read as 14 made uneven MP4s.
 - A change to the quality ladder is judged on real gameplay, by looking at the result and its size.
   Why: made-up test videos compress very differently from a game.
 
@@ -68,11 +72,14 @@ Why: a standard changed from inside each project slides, because every project s
 
 ## Release
 
+- `npm run app` builds `dist/GifMaker.app` from the code as it is. It is run again when an epic closes.
+  Why: the app holds a copy of the code, so an old build goes on without the changes.
 - GifMaker is not marketed, so it has no `Docs/Marketing/` and no release kit.
   Why: Tabu is its only user.
 
 ## Changelog
 
+- 2026-12-29: measured sizes, the frame rate of recordings with skipped frames, and building the app, from EPIC-004.
 - 2026-12-29: file created.
 - 2026-12-29: saved files, from EPIC-003.
 - 2026-12-29: screens checked by driving the real app; compression measured before it goes in, from EPIC-002.
