@@ -1,4 +1,7 @@
 // Builds the main window from its parts and passes each sheet on to them.
+import { createClipPanel } from './clipPanel.js';
+import { createExportButtons } from './exportButtons.js';
+import { createExportList } from './exportList.js';
 import { createLayout } from './layout.js';
 import { listenKeys } from './keys.js';
 import { createSquareLayer } from './squareLayer.js';
@@ -23,6 +26,11 @@ const squares = createSquareLayer({ send, time: () => video.time() });
 layout.video.append(video.element, squares.element);
 layout.app.append(transport.element);
 layout.timeline.append(timeline.element);
+const clipPanel = createClipPanel({ send });
+const exportList = createExportList({ send });
+const exportButtons = createExportButtons({ send });
+layout.side.append(clipPanel.element, exportList.element);
+layout.actions.append(...exportButtons.elements);
 
 listenKeys({
   toggle: () => video.toggle(),
@@ -55,5 +63,8 @@ window.gifmaker.listen((next) => {
   video.load(`recording://open/${recording.id}`, recording.seconds);
   transport.show(video.time(), recording.seconds);
   timeline.update(sheet);
+  clipPanel.update(sheet);
+  exportList.update(sheet);
+  exportButtons.update(sheet);
 });
 send({ type: 'ready' });

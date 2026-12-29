@@ -1,0 +1,57 @@
+// The selected clip: its name, times, export tick and where it goes.
+import { textField, tickBox } from '../components/index.js';
+import { words } from '../words.js';
+import { createDestinationRow } from './destinationRow.js';
+import { formatTime } from './time.js';
+import { formatLength } from './timeScale.js';
+
+const make = (tag, className, parent) => {
+  const element = parent.appendChild(document.createElement(tag));
+  element.className = className;
+  return element;
+};
+
+export function createClipPanel({ send }) {
+  const element = document.createElement('section');
+  element.className = 'clip-panel';
+  const hint = make('p', 'dim', element);
+  hint.textContent = words.panel.none;
+  const body = make('div', 'clip-body', element);
+  let clip = null;
+  const rename = (value) => {
+    const name = value.trim();
+    if (name && clip && name !== clip.name) send({ type: 'renameClip', id: clip.id, name });
+    else field.value = clip?.name ?? '';
+  };
+  const field = textField({ label: words.square.name, onCommit: rename, onCancel: () => { field.value = clip?.name ?? ''; } });
+  const times = document.createElement('span');
+  times.className = 'dim';
+  const include = tickBox({ label: words.panel.include, onChange: (included) => send({ type: 'includeClip', id: clip.id, included }) });
+  body.append(field, times, include);
+  make('h2', '', body).textContent = words.panel.destinations;
+  const list = make('ul', 'destinations', body);
+  let rows = null;
+
+  return {
+    element,
+    update(sheet) {
+      // The table of sites never changes, so its rows are built once.
+      rows ??= sheet.destinations.map((destination) => {
+        const row = createDestinationRow(destination, { send, clipId: () => clip.id });
+        list.append(row.element);
+        return row;
+      });
+      const next = sheet.clips.find(({ id }) => id === sheet.selected) ?? null;
+      // A name being typed is left alone while it is still the same clip's.
+      const typing = document.activeElement === field && next?.id === clip?.id;
+      clip = next;
+      hint.hidden = Boolean(clip);
+      body.hidden = !clip;
+      if (!clip) return;
+      if (!typing) field.value = clip.name;
+      times.textContent = words.panel.times(formatTime(clip.start), formatTime(clip.end), formatLength(clip.end - clip.start));
+      include.input.checked = clip.included;
+      for (const row of rows) row.update(clip, sheet.recording.hasSound);
+    },
+  };
+}

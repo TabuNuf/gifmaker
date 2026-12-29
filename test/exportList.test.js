@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { canExport, formatSize, rowText } from '../src/ui/main/exportList.js';
+import { limitText } from '../src/ui/main/destinationRow.js';
+import { words } from '../src/ui/words.js';
+
+const destinations = [{ id: 'x', formats: ['gif', 'mp4'] }, { id: 'itch-page', formats: ['gif'] }];
+const row = { destination: 'x', format: 'gif', bytes: 6_200_000, limit: 5_000_000, reason: null };
+const text = (changes) => rowText({ ...row, ...changes }, destinations);
+
+test('sizes read in MB of a million bytes', () => {
+  assert.deepEqual([400, 99_999, 320_000, 5_000_000, 6_230_000].map(formatSize), ['1 kB', '100 kB', '0.3 MB', '5 MB', '6.2 MB']);
+});
+
+test('every state has its words and a mark', () => {
+  assert.deepEqual(['waiting', 'working', 'cancelled'].map((state) => text({ state }).label), ['Waiting', 'Working', 'Cancelled']);
+  assert.deepEqual(text({ state: 'done' }), { kind: 'done', label: 'Done', detail: '6.2 MB' });
+  assert.equal(text({ state: 'failed', reason: 'recording.gone' }).detail, words.reasons['recording.gone']);
+  assert.equal(text({ state: 'failed', reason: 'odd' }).detail, words.reasons['export.failed']);
+});
+
+test('a file that does not fit says the size, the limit and what helps', () => {
+  assert.equal(text({ state: 'doesNotFit' }).detail, '6.2 MB reached, the limit is 5 MB. Shorten the clip or use MP4.');
+  assert.equal(text({ state: 'doesNotFit', destination: 'itch-page' }).detail, '6.2 MB reached, the limit is 5 MB. Shorten the clip.');
+  assert.equal(text({ state: 'doesNotFit', format: 'mp4' }).detail, '6.2 MB reached, the limit is 5 MB. Shorten the clip.');
+  assert.match(text({ state: 'doesNotFit', bytes: null }).detail, /^No setting fits the limit of 5 MB\./);
+});
+
+test('export needs a ticked destination on an included clip, and the tools', () => {
+  const sheet = { missingTools: [], clips: [{ included: true, targets: [{}] }] };
+  assert.equal(canExport(sheet), true);
+  assert.equal(canExport({ ...sheet, missingTools: ['gifski'] }), false);
+  assert.equal(canExport({ ...sheet, clips: [{ included: false, targets: [{}] }, { included: true, targets: [] }] }), false);
+});
+
+test('one limit is named once, two by format', () => {
+  assert.equal(limitText({ formats: ['gif', 'mp4'], bytes: { gif: 5_000_000, mp4: 5_000_000 } }), 'up to 5 MB');
+  assert.equal(limitText({ formats: ['gif', 'mp4'], bytes: { gif: 15_000_000, mp4: 50_000_000 } }), 'GIF up to 15 MB, MP4 up to 50 MB');
+});

@@ -52,7 +52,8 @@ body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 .side {
   grid-area: side;
   min-height: 0;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
   border-left: 1px solid var(--color-line);
   background: var(--color-panel);
 }
@@ -92,7 +93,7 @@ body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
   cursor: auto;
 }
 
-.timeline { height: 100%; overflow-y: auto; scrollbar-gutter: stable; user-select: none; }
+.timeline { height: 100%; overflow: hidden auto; scrollbar-gutter: stable; user-select: none; }
 .timeline::-webkit-scrollbar { width: var(--scrollbar); }
 .timeline::-webkit-scrollbar-thumb { border-radius: 5px; background: var(--color-edge); }
 .timeline-content { position: relative; min-height: 100%; touch-action: none; }
@@ -170,3 +171,30 @@ body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 
 .timeline-hint { margin: var(--space-3) 0 0 var(--lead); color: var(--color-text-dim); }
 .playhead { position: absolute; top: 0; bottom: 0; z-index: 3; width: 2px; margin-left: -1px; background: var(--color-accent); pointer-events: none; }
+
+/* The clip and the export list each scroll, so the list stays in view while it runs. */
+.side h2 { margin: 0; font-size: var(--font-size); }
+.side ul { margin: 0; padding: 0; list-style: none; }
+.side p { margin: 0; }
+.dim { color: var(--color-text-dim); font-size: var(--font-small); }
+.clip-panel { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-3); }
+.clip-body { display: flex; flex-direction: column; gap: var(--space-2); }
+.clip-body .text-field { flex: none; }
+.destination { display: flex; flex-direction: column; padding: var(--space-2) 0; border-top: 1px solid var(--color-line); }
+.destination-name { font-weight: 600; }
+.destination-ticks { display: flex; gap: var(--space-4); }
+.destination-notes { font-size: var(--font-small); }
+.destination-notes .note-warning { color: var(--color-warning); }
+.export-list { flex: none; max-height: 50%; overflow-y: auto; padding: var(--space-3); border-top: 1px solid var(--color-edge); }
+.section-head { display: flex; align-items: center; justify-content: space-between; min-height: var(--control-height); }
+.export-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--space-2);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-line);
+}
+.export-name { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.export-row .dim,
+.export-detail { grid-column: 1 / -1; }
+.export-detail { font-size: var(--font-small); }
