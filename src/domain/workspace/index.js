@@ -1,20 +1,21 @@
-// Facade: the one thing the shell calls. Holds the open project and the export.
+// Facade: the one thing the shell calls. Holds the open project and what the windows are told.
 //
 // The project is saved as it changes, and before another one takes its place. A recording that
 // cannot be opened, or a project that cannot be saved, leaves the open one as it was.
-import { FitSearch } from '../fit/index.js';
-import { OpenProject } from './openProject.js';
-import { probe, probeChosen, probeSaved, refuse, sameMedia } from './probing.js';
+import { Exporting } from './exporting.js';
+import { NOTHING_OPEN, OpenProject } from './openProject.js';
+import { refuse } from './probing.js';
 import { Saving } from './saving.js';
 import { Shelf } from './shelf.js';
 import { buildMainSheet, buildPreviewSheet, fileName } from './sheet.js';
+import { Sources } from './sources.js';
 
 export class Workspace {
-  #encoder;
-  #output;
   #library;
+  #sources;
   #shelf;
   #saving;
+  #exporting;
   #missingTools;
   #listeners = [];
   #open = null;
@@ -23,13 +24,10 @@ export class Workspace {
   #notice = null;
   #asked = 0;
   #opening = false;
-  #run = null;
-  #running = false;
 
   constructor({ encoder, output, library, missingTools = [], saveDelay = 500 }) {
-    this.#encoder = encoder;
-    this.#output = output;
     this.#library = library;
+    this.#sources = new Sources({ encoder, library });
     this.#shelf = new Shelf(library);
     this.#missingTools = missingTools;
     this.#saving = new Saving({
@@ -38,6 +36,7 @@ export class Workspace {
       snapshot: () => this.#open?.data() ?? null,
       onResult: (saved) => this.#saved(saved),
     });
+    this.#exporting = new Exporting({ encoder, output, saving: this.#saving, onChange: () => this.#changed() });
   }
 
   onChange(listener) {
@@ -45,18 +44,14 @@ export class Workspace {
   }
 
   mainSheet() {
-    const open = this.#open;
     return buildMainSheet({
-      recording: open?.recording ?? null,
+      ...(this.#open?.facts() ?? NOTHING_OPEN),
       recordingId: String(this.#recordingId),
-      clips: open?.clips.clips() ?? [],
-      selected: open?.selected ?? null,
       notice: this.#notice,
       missingTools: this.#missingTools,
       opening: this.#opening,
-      exports: { running: this.#running, rows: open?.exportRows() ?? [] },
+      exports: { running: this.#exporting.running, rows: this.#open?.exportRows() ?? [] },
       projects: this.#shelf.projects(),
-      project: open && { id: open.id, name: open.name },
     });
   }
 
@@ -87,9 +82,9 @@ export class Workspace {
   async apply(intent) {
     switch (intent.type) {
       case 'open': return this.open(intent.path);
-      case 'openProject': return this.#openProject(intent.id);
+      case 'openProject': return this.#switchTo(() => this.#sources.saved(intent.id));
       case 'newProject': return this.#newProject(intent.id);
-      case 'showProjects': return this.#showProjects();
+      case 'showProjects': return this.#switchTo(async () => ({ project: async () => null }), { reads: false });
       case 'renameProject': return this.#renameProject(intent);
       case 'removeProject': return this.#removeProject(intent.id);
       // Only the shell sends this one, with a path the user chose.
@@ -102,78 +97,29 @@ export class Workspace {
 
   // Opens the latest project of the recording, or makes one.
   async open(path) {
-    return this.#switchTo(async () => {
-      const recording = await probe(this.#encoder, path);
-      return {
-        recording,
-        project: async () => {
-          const latest = await this.#library.latestFor(recording.path);
-          return latest && sameMedia(latest.recording, recording) ? latest : this.#library.create(recording);
-        },
-      };
-    });
+    return this.#switchTo(() => this.#sources.latest(path));
   }
 
   // Runs on the clips as they are now; later edits wait for the next export.
   async startExport() {
-    if (!this.#open || this.#running) return;
-    const run = this.#open.exportRun({
-      fitSearch: new FitSearch({ encoder: this.#encoder }),
-      output: this.#output,
-      onChange: () => {
-        this.#saving.touch();
-        this.#changed();
-      },
-    });
-    if (!run) return;
-    this.#run = run;
-    this.#running = true;
-    try {
-      await run.start();
-    } finally {
-      this.#running = false;
-      this.#saving.touch();
-      this.#changed();
-      await this.#saving.flush();
-    }
+    return this.#exporting.start(this.#open);
   }
 
   cancelExport() {
-    if (this.#running) this.#run.cancel();
+    this.#exporting.cancel();
   }
 
   async #edit(intent) {
     if (!this.#open) return;
-    try {
-      this.#open.edit(intent);
-      if (intent.type !== 'selectClip') this.#saving.touch();
-    } catch (error) {
-      // A window can act on a clip that has just been deleted; its next sheet puts it right.
-      if (error.key !== 'clips.unknown') throw error;
-    }
+    if (this.#open.edit(intent)) this.#saving.touch();
     this.#changed();
-  }
-
-  async #openProject(id) {
-    return this.#switchTo(async () => ({
-      recording: await probeSaved(this.#encoder, await this.#load(id)),
-      project: () => this.#load(id),
-    }));
   }
 
   // Another project on the recording of the one named, or else of the open one.
   async #newProject(id) {
     const open = this.#open;
     if (!id && !open) return undefined;
-    return this.#switchTo(async () => {
-      const source = id ? await this.#load(id) : open;
-      const recording = await probeSaved(this.#encoder, source);
-      return { recording, project: () => this.#library.create(recording) };
-    });
-  }
-
-  async #showProjects() {
-    return this.#switchTo(async () => ({ project: async () => null }), { reads: false });
+    return this.#switchTo(() => this.#sources.another(id, open));
   }
 
   async #renameProject({ id, name }) {
@@ -193,7 +139,7 @@ export class Workspace {
 
   async #removeProject(id) {
     const open = this.#open?.id === id;
-    if (open && this.#running) {
+    if (open && this.#exporting.running) {
       this.#notice = { key: 'recording.exporting' };
       return this.#changed();
     }
@@ -209,23 +155,15 @@ export class Workspace {
 
   async #relinkProject({ id, path }) {
     return this.#switchTo(async () => {
-      const saved = await this.#load(id);
-      const recording = await probeChosen(this.#encoder, saved, path);
-      this.#refuseWhileExporting();
-      const from = saved.recording.path;
+      const { from, ...next } = await this.#sources.moved(id, path);
+      this.#exporting.refuseWhileRunning();
       // The open project is saved again later, so it has to know the new place too.
       if (this.#open?.recording.path === from) this.#open.moveRecording(path);
       await this.#library.relink(from, path).catch(() => {
         throw refuse('project.notRelinked', { id, name: fileName(from) });
       });
-      return { recording, project: () => this.#load(id) };
+      return next;
     });
-  }
-
-  async #load(id) {
-    const project = await this.#library.open(id);
-    if (!project) throw refuse('project.unreadable');
-    return project;
   }
 
   // Every way into and out of a project goes through here. The last one asked for wins, and the
@@ -239,13 +177,13 @@ export class Workspace {
     let next = null;
     let notice = null;
     try {
-      this.#refuseWhileExporting();
+      this.#exporting.refuseWhileRunning();
       const { recording, project } = await prepare();
       // An edit that arrives while the next one is read is written first.
       while (!next && asked === this.#asked) {
         if (!(await this.#saving.settle())) throw refuse('project.notSaved');
         const found = await project();
-        this.#refuseWhileExporting();
+        this.#exporting.refuseWhileRunning();
         if (!this.#saving.dirty) next = { recording, project: found };
       }
     } catch (error) {
@@ -274,10 +212,6 @@ export class Workspace {
   #cancelOpening() {
     this.#asked += 1;
     this.#opening = false;
-  }
-
-  #refuseWhileExporting() {
-    if (this.#running) throw refuse('recording.exporting');
   }
 
   async #saved(saved) {

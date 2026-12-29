@@ -67,7 +67,7 @@ It has its own test, which feeds it a forbidden import and expects a failure.
 | `fit` | The quality ladder, the search over it, and the size estimate from samples | `FitSearch`, `estimate` | An `Encoder` |
 | `export` | Which files to make, their names, and the queue that makes them | `ExportRun` | `FitSearch`, an `Output` |
 | `projects` | The saved projects: make, list, rename, delete, point at a moved recording, and check what is read | `ProjectLibrary` | A `Store` |
-| `workspace` | The facade: every intent, the open project, the sheets, and events | `Workspace` | The `Encoder`, the `Output`, the `ProjectLibrary`, the names of missing tools. It makes the clip list, the fit search and each export run itself |
+| `workspace` | The facade: every intent, the open project, the sheets, and events | `Workspace` | The `Encoder`, the `Output`, the `ProjectLibrary`, the names of missing tools. It makes its own parts: `Exporting` runs an export, `Sources` reads the next project and its recording, `Saving` writes the open one, and `Shelf` lists them all |
 | `media` | Reads a recording's facts, makes GIF and MP4 files, runs and stops the tools | `MediaTools` | Tool paths, the cache folder, a function that starts a process |
 | `store` | Projects as JSON files, one each, written whole or not at all. Games come with saved squares | `JsonStore` | The data folder |
 | `output` | Puts a finished file in Downloads under a free name | `DownloadsOutput` | The Downloads folder |
@@ -145,9 +145,22 @@ classDiagram
   }
   class OpenProject {
     +edit(intent)
+    +facts()
     +exportRun(tools)
     +exportRows()
     +data()
+  }
+  class Sources {
+    +latest(path)
+    +saved(id)
+    +another(id, open)
+    +moved(id, path)
+  }
+  class Exporting {
+    +running
+    +start(open)
+    +cancel()
+    +refuseWhileRunning()
   }
   class Saving {
     +touch()
@@ -187,16 +200,22 @@ classDiagram
   Workspace --> OpenProject
   Workspace --> Saving
   Workspace --> Shelf
+  Workspace --> Sources
+  Workspace --> Exporting
   OpenProject --> Recording
   OpenProject --> ClipList
   OpenProject --> ExportRun
   Saving --> ProjectLibrary
   Shelf --> ProjectLibrary
   Workspace --> SquareLibrary
-  Workspace --> ExportRun
   Workspace --> ProjectLibrary
   ProjectLibrary --> Store
-  Workspace --> Encoder
+  Sources --> Encoder
+  Sources --> ProjectLibrary
+  Exporting --> OpenProject
+  Exporting --> Saving
+  Exporting --> ExportRun
+  Exporting --> FitSearch
   ClipList *-- Clip
   ExportRun --> FitSearch
   ExportRun --> Output
@@ -236,7 +255,7 @@ Destinations and ladder steps differ only in numbers, so they are table rows and
 
 ## Known hubs
 
-`Workspace` takes a piece of every feature. When it nears 300 lines, export and preview results move out first, into a second facade.
+`Workspace` takes a piece of every feature. Export runs live in `Exporting` and reading the next project in `Sources`, both inside the module, since T-003.17. When it nears 300 lines again, preview results move out first, into a second facade.
 
 ## Departures
 

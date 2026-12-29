@@ -4,6 +4,9 @@ import { ExportRun } from '../export/index.js';
 import { createRecording } from '../recording/index.js';
 import { applyEdit } from './edits.js';
 
+// What a sheet says of the project when none is open.
+export const NOTHING_OPEN = Object.freeze({ recording: null, clips: Object.freeze([]), selected: null, project: null });
+
 export class OpenProject {
   #run = null;
   // Clip names as they were when the run began.
@@ -30,8 +33,22 @@ export class OpenProject {
     return this.clips.clips().find(({ id }) => id === this.selected) ?? null;
   }
 
+  // True when the edit has changed something that is saved.
   edit(intent) {
-    this.selected = applyEdit(this.clips, this.selected, intent);
+    try {
+      this.selected = applyEdit(this.clips, this.selected, intent);
+      return intent.type !== 'selectClip';
+    } catch (error) {
+      // A window can act on a clip that has just been deleted; its next sheet puts it right.
+      if (error.key !== 'clips.unknown') throw error;
+      return false;
+    }
+  }
+
+  // What a sheet says of it.
+  facts() {
+    const { id, name, recording, selected } = this;
+    return { recording, clips: this.clips.clips(), selected, project: { id, name } };
   }
 
   // A run over the clips as they are now, or null when nothing is ticked.
