@@ -141,3 +141,14 @@ test('an export with nothing ticked does not start', async () => {
   await act(workspace, { type: 'open', path: '/a.mp4' }, { type: 'addClip', name: 'A', square, start: 0 }, { type: 'startExport' });
   assert.deepEqual(sheet().exports, { running: false, rows: [] });
 });
+
+test('a chosen width replaces the note that the square is narrow', async () => {
+  const { workspace, sheet } = setUp();
+  await act(workspace,
+    { type: 'open', path: '/v/a.mp4' },
+    { type: 'addClip', name: 'Jump', square, start: 0 },
+    { type: 'setTarget', id: 'clip-1', destination: 'x', format: 'gif', on: true });
+  assert.equal(sheet().clips[0].targets[0].narrower, 960);
+  await act(workspace, { type: 'setWidth', id: 'clip-1', destination: 'x', width: 480 });
+  assert.equal(sheet().clips[0].targets[0].narrower, null);
+});

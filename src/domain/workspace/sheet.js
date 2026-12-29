@@ -33,7 +33,8 @@ function clipSheet(clip, recording) {
       size: outputSize(target.destination, target.format, crop, target.width),
       fullWidth: outputSize(target.destination, target.format, crop).width,
       problems: problems(clip, target, recording),
-      narrower: width < findDestination(target.destination).width ? width : null,
+      // A chosen width already says how wide the file gets.
+      narrower: target.width === null && width < findDestination(target.destination).width ? width : null,
     })),
   };
 }
