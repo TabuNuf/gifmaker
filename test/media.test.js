@@ -145,6 +145,19 @@ test('facts are read from the picture, turned when the video is', () => {
   assert.throws(() => factsFrom('/a.mp4', 'no'), { key: 'recording.unreadable' });
 });
 
+test('the frame rate is the grid the frames stand on, when that is a believable one', () => {
+  const rate = (r_frame_rate, avg_frame_rate) => factsFrom('/a.mp4', JSON.stringify({
+    streams: [{ codec_type: 'video', width: 2, height: 2, duration: '1', r_frame_rate, avg_frame_rate }],
+  })).framesPerSecond;
+  assert.equal(rate('60/1', '995625/70438'), 60);
+  assert.equal(rate('120/1', '30/1'), 120);
+  assert.equal(rate('1/1', '30/1'), 1);
+  assert.equal(rate('90000/1', '30/1'), 30);
+  assert.equal(rate('1/2', '30/1'), 30);
+  assert.equal(rate('90000/1', '0/0'), 90000);
+  assert.equal(rate('0/0', '25/1'), 25);
+});
+
 test('an MP4 is made once by quality, or in two passes by size', async (t) => {
   const { media, job, calls, left } = await setUp(t, mp4Only);
   const mp4 = { ...job, format: 'mp4', sound: true };
