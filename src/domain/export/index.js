@@ -1,11 +1,13 @@
 // Makes every file of every included clip, one at a time, in clip order then target order.
 //
 // Output, given to ExportRun:
-//   place(file, folder, name) -> Promise<path>: puts the finished file in `folder`, under `name` or the
-//   next free one; `folder` is the project's name, `name` like `boss-x.gif`.
+//   taken(folder, names) -> Promise<Map>: the path of each name that already has a file.
+//   place(file, folder, name, { overwrite }) -> Promise<path>: puts the finished file in `folder`, under
+//   `name`, or the next free one unless it may overwrite; `folder` is the project's name, `name` like
+//   `boss-x.gif`.
 import { tooLongToBounce } from '../clips/index.js';
 import { findDestination } from '../destinations/index.js';
-import { fileName, folderName } from './names.js';
+import { fileName, folderName, tellApart } from './names.js';
 
 export class ExportRun {
   #recording;
@@ -16,6 +18,7 @@ export class ExportRun {
   #queue;
   #abort = new AbortController();
   #done = null;
+  #taken = new Map();
 
   // `clips` are plain clips, copied so that later edits do not reach this run.
   constructor({ recording, folder, clips, fitSearch, output, onChange = () => {} }) {
@@ -32,6 +35,7 @@ export class ExportRun {
         row: {
           id: `${clip.id} ${target.destination} ${target.format}`,
           clip: clip.id,
+          name: clip.name,
           destination: target.destination,
           format: target.format,
           state: 'waiting',
@@ -41,15 +45,24 @@ export class ExportRun {
           reason: null,
         },
       })));
+    const names = tellApart(this.#queue.map(({ clip, target }) => fileName(clip.name, target.destination, target.format)));
+    this.#queue.forEach((item, i) => { item.file = names[i]; });
   }
 
   rows() {
     return this.#queue.map(({ row }) => ({ ...row }));
   }
 
+  // How many of its files are already there. Looked up again by every call, until the run starts.
+  async countTaken() {
+    this.#taken = await this.#output.taken(this.#folder, this.#queue.map(({ file }) => file));
+    return this.#taken.size;
+  }
+
   // Resolves when every row is settled. A second call gives the same run.
-  start() {
-    this.#done ??= this.#run();
+  // `existing` is for the files `countTaken` found: 'overwrite', 'skip', or null to number the new ones.
+  start({ existing = null } = {}) {
+    this.#done ??= this.#run(existing);
     return this.#done;
   }
 
@@ -62,15 +75,22 @@ export class ExportRun {
     this.#changed();
   }
 
-  async #run() {
+  async #run(existing) {
+    if (existing === 'skip') this.#skipTaken();
     for (const item of this.#queue) {
       if (item.row.state !== 'waiting') continue;
       this.#set(item.row, { state: 'working' });
-      this.#set(item.row, await this.#make(item));
+      this.#set(item.row, await this.#make(item, existing === 'overwrite' && this.#taken.has(item.file)));
     }
   }
 
-  async #make({ clip, target }) {
+  #skipTaken() {
+    const there = this.#queue.filter(({ file, row }) => row.state === 'waiting' && this.#taken.has(file));
+    for (const { file, row } of there) Object.assign(row, { state: 'skipped', path: this.#taken.get(file) });
+    if (there.length > 0) this.#changed();
+  }
+
+  async #make({ clip, target, file }, overwrite) {
     const { signal } = this.#abort;
     try {
       // A listener may have cancelled when the row turned to working.
@@ -80,8 +100,7 @@ export class ExportRun {
       signal.throwIfAborted();
       if (result.reason) return { state: 'failed', reason: result.reason };
       if (!result.fits) return { state: 'doesNotFit', bytes: result.bytes };
-      const name = fileName(clip.name, target.destination, target.format);
-      const path = await this.#output.place(result.file, this.#folder, name);
+      const path = await this.#output.place(result.file, this.#folder, file, { overwrite });
       return { state: 'done', bytes: result.bytes, path };
     } catch (error) {
       if (signal.aborted) return { state: 'cancelled' };

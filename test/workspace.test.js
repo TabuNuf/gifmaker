@@ -9,7 +9,7 @@ import { counters, memoryGames, memoryStore } from './support/memoryStore.js';
 const square = { x: 0, y: 0, width: 0.5, height: 0.5 };
 const facts = { width: 1920, height: 1080, seconds: 60, framesPerSecond: 60, hasSound: true };
 
-function setUp({ probe, encode, store = memoryStore(), saveDelay = 0, missingTools, games = memoryGames() } = {}) {
+function setUp({ probe, encode, store = memoryStore(), saveDelay = 0, missingTools, games = memoryGames(), there = [] } = {}) {
   const jobs = [];
   const placed = [];
   const library = new ProjectLibrary({ store, ...counters() });
@@ -23,7 +23,10 @@ function setUp({ probe, encode, store = memoryStore(), saveDelay = 0, missingToo
       probe: probe ?? (async (path) => ({ path, ...facts })),
       encode: encode ?? (async (job) => { jobs.push(job); return { file: '/cache/a', bytes: 1000 }; }),
     },
-    output: { place: async (file, folder, name) => { placed.push(`${folder}/${name}`); return `/d/${folder}/${name}`; } },
+    output: {
+      taken: async (folder, names) => new Map(names.filter((name) => there.includes(`${folder}/${name}`)).map((name) => [name, `/d/${folder}/${name}`])),
+      place: async (file, folder, name) => { placed.push(`${folder}/${name}`); return `/d/${folder}/${name}`; },
+    },
   });
   return { workspace, store, library, squares, games, jobs, placed, sheet: () => workspace.mainSheet() };
 }
@@ -67,6 +70,32 @@ test('one clip is exported alone, also when it is left out of the full export', 
   assert.deepEqual(placed, ['a/B-x.gif']);
   await act(workspace, { type: 'startExport' });
   assert.deepEqual(placed, ['a/B-x.gif', 'a/A-x.gif']);
+});
+
+test('files already there are asked about before any is made, and the answer decides', async () => {
+  const there = ['a/A-x.gif'];
+  const { workspace, placed, jobs, sheet } = setUp({ there });
+  await act(workspace, { type: 'open', path: '/a.mp4' },
+    ...['A', 'B'].map((name) => ({ type: 'addClip', name, square, start: 0 })),
+    ...['clip-1', 'clip-2'].map((id) => ({ type: 'setTarget', id, destination: 'x', format: 'gif', on: true })),
+    { type: 'startExport' });
+  assert.deepEqual(sheet().exports, { running: false, question: { id: 1, clip: null, files: 1, total: 2 }, rows: [] });
+  assert.deepEqual([placed, jobs.length], [[], 0]);
+  await act(workspace, { type: 'cancelExport' });
+  assert.deepEqual(sheet().exports, { running: false, question: null, rows: [] });
+
+  await act(workspace, { type: 'startExport' }, { type: 'startExport', existing: 'skip' });
+  assert.deepEqual(placed, ['a/B-x.gif']);
+  assert.deepEqual(sheet().exports.rows.map(({ name, state }) => [name, state]), [['A', 'skipped'], ['B', 'done']]);
+  assert.equal(sheet().exports.question, null);
+
+  await act(workspace, { type: 'startExport', id: 'clip-1' });
+  assert.deepEqual(sheet().exports.question, { id: 3, clip: 'clip-1', files: 1, total: 1 });
+  await act(workspace, { type: 'startExport', id: 'clip-1', existing: 'overwrite' });
+  assert.deepEqual(placed, ['a/B-x.gif', 'a/A-x.gif']);
+
+  await act(workspace, { type: 'startExport' }, { type: 'newProject' });
+  assert.equal(sheet().exports.question, null);
 });
 
 test('warnings come with the target they belong to', async () => {
@@ -180,7 +209,7 @@ test('deleting moves the selection on, and a clip that is gone is ignored', asyn
 test('an export with nothing ticked does not start', async () => {
   const { workspace, sheet } = setUp();
   await act(workspace, { type: 'open', path: '/a.mp4' }, { type: 'addClip', name: 'A', square, start: 0 }, { type: 'startExport' });
-  assert.deepEqual(sheet().exports, { running: false, rows: [] });
+  assert.deepEqual(sheet().exports, { running: false, question: null, rows: [] });
 });
 
 test('a chosen width replaces the note that the square is narrow', async () => {
@@ -451,8 +480,8 @@ test('an export stops the work in the background, which goes on when it ends', a
   await act(workspace, ...one);
   await pass();
   const exporting = workspace.apply({ type: 'startExport' });
-  assert.equal(calls[0].signal.aborted, true);
   await pass();
+  assert.equal(calls[0].signal.aborted, true);
   assert.deepEqual(calls.map(({ job }) => Boolean(job.background)), [true, false]);
   calls[1].finish();
   await exporting;

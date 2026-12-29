@@ -11,7 +11,7 @@ import { createRecording } from '../recording/index.js';
 
 export const VERSION = 1;
 const ID = /^[A-Za-z0-9-]+$/;
-const STATES = ['waiting', 'working', 'done', 'doesNotFit', 'failed', 'cancelled'];
+const STATES = ['waiting', 'working', 'done', 'doesNotFit', 'failed', 'cancelled', 'skipped'];
 
 const isText = (value) => typeof value === 'string' && value !== '';
 const textOrNull = (value) => value === null || isText(value);

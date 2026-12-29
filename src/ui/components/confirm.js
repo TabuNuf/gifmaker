@@ -1,12 +1,12 @@
-// A question in a dialog, with a way to say yes and one to say no. `open` shows it in the page.
-export function confirm({ message, yes, no, onYes = () => {}, open = false }) {
+// A question in a dialog, with a way to say yes and one to say no. `other` is a second yes: { label, onSelect }. `open` shows it in the page.
+export function confirm({ message, yes, no, onYes = () => {}, other = null, open = false }) {
   const element = document.createElement('dialog');
   element.className = 'confirm';
   element.open = open;
   element.appendChild(document.createElement('p')).textContent = message;
   const actions = element.appendChild(document.createElement('div'));
   actions.className = 'confirm-actions';
-  const answers = [[yes, () => onYes()], [no, () => {}]].map(([label, act]) => {
+  const answers = [[yes, () => onYes()], ...(other ? [[other.label, () => other.onSelect()]] : []), [no, () => {}]].map(([label, act]) => {
     const answer = actions.appendChild(document.createElement('button'));
     answer.type = 'button';
     answer.className = 'button button-plain';
@@ -18,6 +18,6 @@ export function confirm({ message, yes, no, onYes = () => {}, open = false }) {
     return answer;
   });
   // Enter right after opening must not delete anything.
-  answers[1].autofocus = true;
+  answers.at(-1).autofocus = true;
   return element;
 }

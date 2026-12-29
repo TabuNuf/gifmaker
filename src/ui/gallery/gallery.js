@@ -51,7 +51,10 @@ const specimens = {
     const make = () => menu({ label: say.more, items: [{ label: say.rename, onSelect() {} }, { label: say.delete, onSelect() {} }] });
     return [make(), make()];
   },
-  confirm: () => [confirm({ message: say.question, yes: say.delete, no: say.cancel, open: true })],
+  confirm: () => [
+    confirm({ message: say.question, yes: say.delete, no: say.cancel, open: true }),
+    confirm({ message: say.question, yes: say.delete, no: say.cancel, other: { label: say.rename, onSelect() {} }, open: true }),
+  ],
   statusChip: () => [
     statusChip({ text: say.waiting }),
     statusChip({ text: say.tooLong, kind: 'warning' }),

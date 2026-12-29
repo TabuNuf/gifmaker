@@ -45,9 +45,11 @@ test('a project comes back after a restart, exports again, and a second one leav
   assert.match(before.times, /^0:03\.00 to 0:08\.00, 5\S* s, plays 10\S* s$/);
   assert.match(before.sizes[0], /^192×/);
   await click(page, 'Export');
+  await page.until("document.querySelector('dialog[open]')");
+  await click(page, 'Overwrite');
   await page.until("document.querySelector('.status-chip')?.textContent !== 'Done'");
   await exported(page, 1);
-  assert.deepEqual((await inDownloads(home)).sort(), ['Boss fight', 'Boss fight/Jump-anywhere 2.gif', 'Boss fight/Jump-anywhere.gif']);
+  assert.deepEqual((await inDownloads(home)).sort(), ['Boss fight', 'Boss fight/Jump-anywhere.gif']);
 
   await click(page, 'New project');
   await page.until("document.querySelector('.project-field').value === 'Boss fight 2'");

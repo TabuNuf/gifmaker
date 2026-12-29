@@ -9,8 +9,6 @@ export const NOTHING_OPEN = Object.freeze({ recording: null, clips: Object.freez
 
 export class OpenProject {
   #run = null;
-  // Clip names as they were when the run began.
-  #names = new Map();
   // The export list the project was saved with, until a new run takes its place.
   #rows;
 
@@ -59,15 +57,16 @@ export class OpenProject {
     const all = this.clips.clips();
     const clips = clipId === null ? all : all.filter(({ id }) => id === clipId).map((clip) => ({ ...clip, included: true }));
     const run = new ExportRun({ recording: this.recording, folder: this.name, clips, fitSearch, output, onChange });
-    if (run.rows().length === 0) return null;
-    this.#names = new Map(clips.map(({ id, name }) => [id, name]));
+    return run.rows().length === 0 ? null : run;
+  }
+
+  // The run's files take the place of the last export list.
+  listRun(run) {
     this.#run = run;
-    return run;
   }
 
   exportRows() {
-    if (!this.#run) return this.#rows;
-    return this.#run.rows().map((row) => ({ ...row, name: this.#names.get(row.clip) }));
+    return this.#run?.rows() ?? this.#rows;
   }
 
   // What is saved.

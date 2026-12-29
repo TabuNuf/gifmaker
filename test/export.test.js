@@ -8,7 +8,7 @@ const clip = (id, name, targets, included = true) => ({ id, name, targets, inclu
 const states = (run) => run.rows().map((row) => row.state);
 
 // `answer(call)` gives the result of one search; it may throw.
-function setup(clips, answer = () => ({ fits: true, file: 'f', bytes: 10 })) {
+function setup(clips, answer = () => ({ fits: true, file: 'f', bytes: 10 }), there = []) {
   const searched = [];
   const placed = [];
   const changes = [];
@@ -19,8 +19,11 @@ function setup(clips, answer = () => ({ fits: true, file: 'f', bytes: 10 })) {
     },
   };
   const output = {
-    async place(file, folder, name) {
-      placed.push([folder, name]);
+    async taken(folder, names) {
+      return new Map(names.filter((name) => there.includes(name)).map((name) => [name, `/there/${name}`]));
+    },
+    async place(file, folder, name, { overwrite }) {
+      placed.push([folder, name, overwrite]);
       return `/Downloads/${folder}/${name}`;
     },
   };
@@ -42,7 +45,7 @@ test('files are made in clip then destination order, skipping clips left out', a
   assert.deepEqual(placed.map(([, name]) => name), ['boss-x.gif', 'boss-x.mp4', 'boss-reddit.gif', 'win-anywhere.gif']);
   assert.equal(placed[0][0], 'boss fight.v2');
   assert.deepEqual(run.rows()[0], {
-    id: '1 x gif', clip: '1', destination: 'x', format: 'gif', state: 'done',
+    id: '1 x gif', clip: '1', name: 'boss', destination: 'x', format: 'gif', state: 'done',
     bytes: 10, limit: 15_000_000, path: '/Downloads/boss fight.v2/boss-x.gif', reason: null,
   });
   assert.equal(changes.length, 8);
@@ -56,6 +59,26 @@ test('names are safe for a Mac', async () => {
   assert.deepEqual(placed.map(([, name]) => name), [
     'a-b-c-d-e-x.gif', 'hidden-x.gif', '--x.gif', 'clip-x.gif', `${'x'.repeat(80)}-x.gif`,
   ]);
+});
+
+test('clips with one name get a number, also when only capitals differ', async () => {
+  const { run, placed } = setup(['boss', 'Boss', 'boss'].map((name, at) => clip(String(at), name, [gif('x')])));
+  await run.start();
+  assert.deepEqual(placed.map(([, name]) => name), ['boss-x.gif', 'Boss-x 2.gif', 'boss-x 3.gif']);
+});
+
+test('files already there are skipped without an encode, or overwritten, and only those', async () => {
+  const clips = ['a', 'b'].map((id) => clip(id, id, [gif('x')]));
+  const skipping = setup(clips, undefined, ['a-x.gif']);
+  assert.equal(await skipping.run.countTaken(), 1);
+  await skipping.run.start({ existing: 'skip' });
+  assert.deepEqual(skipping.run.rows().map(({ state, path }) => [state, path]),
+    [['skipped', '/there/a-x.gif'], ['done', '/Downloads/boss fight.v2/b-x.gif']]);
+  assert.deepEqual(skipping.searched, ['b x']);
+  const over = setup(clips, undefined, ['a-x.gif']);
+  await over.run.countTaken();
+  await over.run.start({ existing: 'overwrite' });
+  assert.deepEqual(over.placed.map(([, name, overwrite]) => [name, overwrite]), [['a-x.gif', true], ['b-x.gif', false]]);
 });
 
 test('one failure or bad fit does not stop the rest', async () => {

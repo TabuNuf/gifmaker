@@ -9,7 +9,7 @@ const make = (tag, className, parent) => {
   element.className = className;
   return element;
 };
-const KINDS = { waiting: 'info', working: 'info', done: 'done', doesNotFit: 'warning', failed: 'failure', cancelled: 'info' };
+const KINDS = { waiting: 'info', working: 'info', done: 'done', doesNotFit: 'warning', failed: 'failure', cancelled: 'info', skipped: 'info' };
 
 export const canExport = ({ clips, missingTools }) => (
   missingTools.length === 0 && clips.some((clip) => clip.included && clip.targets.length > 0));
@@ -23,6 +23,7 @@ export function rowText({ state, destination, format, bytes, limit, reason }, de
   const say = words.exports;
   let detail = '';
   if (state === 'done') detail = formatSize(bytes);
+  if (state === 'skipped') detail = say.alreadyThere;
   if (state === 'failed') detail = words.reasons[reason] ?? words.reasons['export.failed'];
   if (state === 'doesNotFit') {
     const mp4 = format === 'gif' && destinations.find(({ id }) => id === destination)?.formats.includes('mp4');
@@ -57,8 +58,8 @@ export function createExportList({ send }) {
     element,
     update({ exports, destinations }) {
       element.hidden = exports.rows.length === 0;
-      // All files share a folder, so any finished one opens it.
-      finished = exports.rows.find(({ state }) => state === 'done')?.id ?? null;
+      // All files share a folder, so any one that is there opens it.
+      finished = exports.rows.find(({ state }) => state === 'done' || state === 'skipped')?.id ?? null;
       show.hidden = exports.running || !finished;
       for (const [id, { item }] of rows) {
         if (exports.rows.some((row) => row.id === id)) continue;

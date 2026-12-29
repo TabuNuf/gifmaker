@@ -1,6 +1,6 @@
-// Adapter: puts a finished file in Downloads under a name that is free.
+// Adapter: puts a finished file in Downloads under a name that is free, or over the old file when asked to.
 import { randomUUID } from 'node:crypto';
-import { constants, copyFile, link, mkdir, rm } from 'node:fs/promises';
+import { constants, copyFile, link, lstat, mkdir, rename, rm } from 'node:fs/promises';
 import { join, parse } from 'node:path';
 
 export class DownloadsOutput {
@@ -10,13 +10,25 @@ export class DownloadsOutput {
     this.#downloads = downloads;
   }
 
+  // A name that cannot be looked at counts as free: placing never replaces a file by itself, and says what is wrong.
+  async taken(folder, names) {
+    const paths = names.map((name) => [name, join(this.#downloads, folder, name)]);
+    const there = await Promise.all(paths.map(([, path]) => lstat(path).then(() => true, () => false)));
+    return new Map(paths.filter((each, i) => there[i]));
+  }
+
   // Copies under a hidden temporary name first, so a half file is never seen.
-  async place(file, folder, name) {
+  async place(file, folder, name, { overwrite = false } = {}) {
     const target = join(this.#downloads, folder);
     await mkdir(target, { recursive: true });
     const working = join(target, `.gifmaker-${randomUUID()}`);
     try {
       await copyFile(file, working, constants.COPYFILE_FICLONE);
+      if (overwrite) {
+        const path = join(target, name);
+        await rename(working, path);
+        return path;
+      }
       return await this.#takeFreeName(working, target, name);
     } finally {
       await rm(working, { force: true });

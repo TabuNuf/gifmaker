@@ -68,7 +68,7 @@ export class Workspace {
       notice: this.#notice,
       missingTools: this.#missingTools,
       opening: this.#opening,
-      exports: { running: this.#exporting.running, rows: this.#open?.exportRows() ?? [] },
+      exports: { ...this.#exporting.facts(this.#open), rows: this.#open?.exportRows() ?? [] },
       projects: this.#shelf.projects(),
       ...this.#games.facts(this.#open?.game ?? null),
       resultOf: (clip, target) => this.#results?.of(clip, target) ?? null,
@@ -122,7 +122,7 @@ export class Workspace {
       case 'removeProject': return this.#removeProject(intent.id);
       // Only the shell sends this one, with a path the user chose.
       case 'relinkProject': return this.#relinkProject(intent);
-      case 'startExport': return this.startExport(intent.id);
+      case 'startExport': return this.startExport(intent);
       case 'cancelExport': return this.cancelExport();
       case 'setGame': case 'saveSquare': case 'removeSquare': case 'addSaved': return this.#editGames(intent);
       default: return this.#edit(intent);
@@ -134,9 +134,9 @@ export class Workspace {
     return this.#switchTo(() => this.#sources.latest(path));
   }
 
-  // One clip by its id, or every ticked one.
-  async startExport(clipId = null) {
-    return this.#exporting.start(this.#open, clipId);
+  // One clip by its id, or every ticked one. `existing` answers the question about files already there.
+  async startExport({ id: clipId, existing } = {}) {
+    return this.#exporting.start(this.#open, { clipId, existing });
   }
 
   cancelExport() {

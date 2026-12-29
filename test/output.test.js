@@ -36,3 +36,19 @@ test('a missing file leaves nothing behind', async (t) => {
   await assert.rejects(output.place(join(folder, 'none.gif'), 'a', 'b.gif'));
   assert.deepEqual(await readdir(join(folder, 'a')), []);
 });
+
+test('taken names are found, and one is overwritten only when asked', async (t) => {
+  const folder = await scratchFolder(t);
+  const output = new DownloadsOutput({ downloads: folder });
+  const file = join(folder, 'made.gif');
+  assert.equal((await output.taken('a', ['b.gif'])).size, 0);
+  await writeFile(file, 'old');
+  const path = await output.place(file, 'a', 'b.gif');
+  assert.deepEqual([...await output.taken('a', ['b.gif', 'c.gif'])], [['b.gif', path]]);
+  await writeFile(file, 'new');
+  assert.equal(await output.place(file, 'a', 'b.gif', { overwrite: true }), path);
+  assert.equal(await readFile(path, 'utf8'), 'new');
+  await assert.rejects(output.place(join(folder, 'none.gif'), 'a', 'b.gif', { overwrite: true }));
+  assert.equal(await readFile(path, 'utf8'), 'new');
+  assert.deepEqual(await readdir(join(folder, 'a')), ['b.gif']);
+});

@@ -182,6 +182,17 @@ export const words = Object.freeze({
     doesNotFit: 'Does not fit',
     failed: 'Failed',
     cancelled: 'Cancelled',
+    skipped: 'Skipped',
+    alreadyThere: 'Already in Downloads.',
+    question: (files, total) => {
+      if (total === 1) return 'This file is already in Downloads. Overwrite it, or skip it?';
+      if (files === total) return `${total === 2 ? 'Both' : `All ${total}`} files are already in Downloads. Overwrite them, or skip them?`;
+      return files === 1
+        ? `1 of ${total} files is already in Downloads. Overwrite it, or skip it?`
+        : `${files} of ${total} files are already in Downloads. Overwrite them, or skip them?`;
+    },
+    overwrite: 'Overwrite',
+    skip: 'Skip',
     over: (reached, limit) => `${reached} reached, the limit is ${limit}.`,
     tooBig: (limit) => `No setting fits the limit of ${limit}.`,
     shorten: 'Shorten the clip.',

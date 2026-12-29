@@ -71,7 +71,7 @@ It has its own test, which feeds it a forbidden import and expects a failure.
 | `workspace` | The facade: every intent, the open project, the sheets, and events | `Workspace` | The `Encoder`, the `Output`, the `ProjectLibrary`, the `SquareLibrary`, the names of missing tools. It makes its own parts: `Exporting` runs an export, `Sources` reads the next project and its recording, `Saving` writes the open one, `Shelf` lists them all, and `Games` handles the game and its saved squares |
 | `media` | Reads a recording's facts, makes GIF and MP4 files, runs and stops the tools | `MediaTools` | Tool paths, the cache folder, a function that starts a process |
 | `store` | Projects as JSON files, one each, and the games in one file, written whole or not at all | `JsonStore`, `GamesFile` | The data folder |
-| `output` | Puts a finished file in Downloads under a free name | `DownloadsOutput` | The Downloads folder |
+| `output` | Says which files are already in Downloads, and puts a finished one there under a free name or over the old one | `DownloadsOutput` | The Downloads folder |
 | `bridge` | Checks each message from a window and passes it to the workspace; sends sheets back | `Bridge` | `Workspace`, `windows` |
 | `windows` | Opens the main and preview windows, the preview in the clip's shape, and keeps their pages in place. Remembering sizes comes with a later epic | `Windows` | |
 | `folders` | Picks the data, cache and Downloads folders, moved by `GIFMAKER_HOME` | `chooseFolders` | |
@@ -80,7 +80,7 @@ It has its own test, which feeds it a forbidden import and expects a failure.
 The domain reaches the outside through four interfaces. Each is defined in the lowest module that uses it, and tests pass fakes for them:
 
 - `Encoder`, in `fit`: `probe(path)`, `encode(job, signal)`. A job with `background` runs at low priority
-- `Output`, in `export`: `place(file, folder, name)`
+- `Output`, in `export`: `taken(folder, names)`, `place(file, folder, name, { overwrite })`
 - `Store`, in `projects`: `listProjects`, `loadProject`, `saveProject`, `removeProject`
 - `GameStore`, in `squares`: `load`, `save`
 
@@ -91,7 +91,7 @@ classDiagram
   class Workspace {
     +open(path)
     +apply(intent)
-    +startExport(clipId)
+    +startExport(choice)
     +cancelExport()
     +onChange(listener)
     +mainSheet()
@@ -160,6 +160,7 @@ classDiagram
     +edit(intent)
     +facts()
     +exportRun(tools)
+    +listRun(run)
     +exportRows()
     +data()
   }
@@ -171,7 +172,8 @@ classDiagram
   }
   class Exporting {
     +running
-    +start(open, clipId)
+    +facts(open)
+    +start(open, choice)
     +cancel()
     +refuseWhileRunning()
   }
@@ -208,7 +210,8 @@ classDiagram
     +run(recording, clip, target, signal)
   }
   class ExportRun {
-    +start()
+    +countTaken()
+    +start(choice)
     +cancel()
     +rows()
   }
@@ -226,7 +229,8 @@ classDiagram
   }
   class Output {
     <<interface>>
-    +place(file, folder, name)
+    +taken(folder, names)
+    +place(file, folder, name, choice)
   }
   Workspace --> OpenProject
   Workspace --> Saving
@@ -268,7 +272,7 @@ classDiagram
 2. `FitSearch` picks the middle step of the ladder and asks the `Encoder` for a file at it.
 3. For a GIF, `media` runs `ffmpeg` (cut, crop, even frame rate, scale), then `gifski`. For an MP4 it runs `ffmpeg` alone, with the clip's sound when its tick is on.
 4. `FitSearch` checks the size. For a GIF it moves up or down the ladder. For an MP4 it asks for one two-pass encode at the bitrate that fits, and one more slightly lower if that misses. It keeps the best file that fits, or reports that none did.
-5. `Output` places the file in Downloads.
+5. `Output` places the file in Downloads. Before the first file, `Exporting` asks `Output` which names are taken; with any taken it makes nothing, and the sheet carries a question until the answer comes back as a new `startExport`.
 
 A finished file is kept in the cache under a key made from the recording's path, size and change date, the clip, the destination and the settings. The Result view and Export use the same key, so neither repeats the other's work.
 

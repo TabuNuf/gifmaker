@@ -15,6 +15,7 @@ test('sizes read in MB of a million bytes', () => {
 test('every state has its words and a mark', () => {
   assert.deepEqual(['waiting', 'working', 'cancelled'].map((state) => text({ state }).label), ['Waiting', 'Working', 'Cancelled']);
   assert.deepEqual(text({ state: 'done' }), { kind: 'done', label: 'Done', detail: '6.2 MB' });
+  assert.deepEqual(text({ state: 'skipped' }), { kind: 'info', label: 'Skipped', detail: 'Already in Downloads.' });
   assert.equal(text({ state: 'failed', reason: 'recording.gone' }).detail, words.reasons['recording.gone']);
   assert.equal(text({ state: 'failed', reason: 'odd' }).detail, words.reasons['export.failed']);
 });
