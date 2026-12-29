@@ -1,0 +1,122 @@
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { chmod, mkdir, readdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { PassThrough } from 'node:stream';
+import { test } from 'node:test';
+import { findTools, MediaTools } from '../src/adapters/media/index.js';
+import { factsFrom } from '../src/adapters/media/probe.js';
+import { scratchFolder } from './support/scratch.js';
+
+const tools = { ffmpeg: '/t/ffmpeg', ffprobe: '/t/ffprobe', gifski: '/t/gifski' };
+
+// A process that ends as `behave` says: a code, or 'hang' until it is killed.
+function fakeProcesses(behave = () => 0) {
+  const calls = [];
+  const startProcess = (tool, args, options) => {
+    const child = Object.assign(new EventEmitter(), {
+      stdin: options.stdio[0] === 'pipe' ? new PassThrough() : null,
+      stdout: options.stdio[1] === 'pipe' ? new PassThrough() : null,
+      stderr: new PassThrough(),
+      killed: false,
+      kill() { if (!child.killed) { child.killed = true; child.emit('close', null); } },
+    });
+    calls.push({ tool, args, options, child });
+    setImmediate(async () => {
+      const answer = await behave(tool, args);
+      if (answer !== 'hang' && !child.killed) child.emit('close', answer);
+    });
+    return child;
+  };
+  return { calls, startProcess };
+}
+
+async function setUp(t, behave) {
+  const folder = await scratchFolder(t);
+  const path = join(folder, 'a; rm -rf x.mp4');
+  await writeFile(path, 'video');
+  const fake = fakeProcesses(behave);
+  const media = new MediaTools({ tools, cacheFolder: folder, startProcess: fake.startProcess });
+  const job = {
+    recording: { path }, crop: { x: 10, y: 20, width: 640, height: 360 }, start: 1, end: 3, format: 'gif',
+    size: { width: 320, height: 180 }, settings: { framesPerSecond: 25, quality: 90 }, sound: false,
+  };
+  return { ...fake, folder, media, job, left: () => readdir(join(folder, 'results')) };
+}
+
+const writesLast = (tool, args) => writeFile(args[args.indexOf('--output') + 1], 'gif!').then(() => 0);
+const gifOnly = (tool, args) => (tool.endsWith('gifski') ? writesLast(tool, args) : 0);
+
+test('a GIF goes from ffmpeg into gifski, as arguments and not through a shell', async (t) => {
+  const { media, job, calls, left } = await setUp(t, gifOnly);
+  const { bytes } = await media.encode(job);
+  assert.equal(bytes, 4);
+  assert.deepEqual(calls.map((c) => c.tool), ['/t/ffmpeg', '/t/gifski']);
+  assert.ok(calls[0].args.includes(job.recording.path));
+  assert.ok(calls.every((c) => !c.options.shell));
+  assert.ok(calls[0].args.includes('crop=640:360:10:20,fps=25,scale=320:180:flags=lanczos,setsar=1'));
+  assert.equal((await left()).length, 1);
+});
+
+test('the same job is made once, and a changed one again', async (t) => {
+  const { media, job, calls } = await setUp(t, gifOnly);
+  const first = await media.encode(job);
+  assert.deepEqual(await media.encode(job), first);
+  assert.equal(calls.length, 2);
+  await media.encode({ ...job, end: 2.5 });
+  assert.equal(calls.length, 4);
+});
+
+test('a failing tool stops the other one and leaves no file', async (t) => {
+  const { media, job, calls, left } = await setUp(t, (tool) => (tool.endsWith('gifski') ? 1 : 'hang'));
+  await assert.rejects(media.encode(job), { key: 'encoder.failed' });
+  assert.ok(calls[0].child.killed);
+  assert.deepEqual(await left(), []);
+});
+
+test('cancel stops the tools and leaves no file', async (t) => {
+  const { media, job, calls, left } = await setUp(t, () => 'hang');
+  const control = new AbortController();
+  const encoding = media.encode(job, control.signal);
+  while (calls.length < 2) await new Promise(setImmediate);
+  control.abort();
+  await assert.rejects(encoding, { name: 'AbortError' });
+  assert.ok(calls.every((c) => c.child.killed));
+  assert.deepEqual(await left(), []);
+});
+
+test('a missing tool is named', async (t) => {
+  const folder = await scratchFolder(t);
+  await writeFile(join(folder, 'a.mp4'), 'video');
+  const media = new MediaTools({ tools: { ...tools, gifski: null }, cacheFolder: folder, startProcess: null });
+  assert.deepEqual(media.missingTools(), ['gifski']);
+  await assert.rejects(media.encode({ recording: { path: join(folder, 'a.mp4') }, format: 'gif' }), { key: 'tool.missing', tool: 'gifski' });
+});
+
+test('a recording that has gone is told apart from a failed encode', async (t) => {
+  const { media, job } = await setUp(t);
+  await assert.rejects(media.encode({ ...job, recording: { path: '/nowhere.mp4' } }), { key: 'recording.gone' });
+});
+
+test('tools are found in the first folder that has them', async (t) => {
+  const folder = await scratchFolder(t);
+  const [one, two] = [join(folder, 'one'), join(folder, 'two')];
+  await mkdir(one);
+  await mkdir(two);
+  for (const file of [join(two, 'ffmpeg'), join(two, 'gifski'), join(one, 'gifski')]) {
+    await writeFile(file, '');
+    await chmod(file, 0o755);
+  }
+  assert.deepEqual(await findTools(two, [one]), { ffmpeg: join(two, 'ffmpeg'), ffprobe: null, gifski: join(one, 'gifski') });
+});
+
+test('facts are read from the picture, turned when the video is', () => {
+  const video = { codec_type: 'video', width: 1920, height: 1080, avg_frame_rate: '60000/1001', duration: '12.5' };
+  const facts = factsFrom('/a.mp4', JSON.stringify({ streams: [video, { codec_type: 'audio' }] }));
+  assert.deepEqual({ ...facts, framesPerSecond: Math.round(facts.framesPerSecond * 100) },
+    { path: '/a.mp4', width: 1920, height: 1080, seconds: 12.5, framesPerSecond: 5994, hasSound: true });
+  const turned = factsFrom('/a.mp4', JSON.stringify({ streams: [{ ...video, side_data_list: [{ rotation: -90 }] }] }));
+  assert.deepEqual([turned.width, turned.height, turned.hasSound], [1080, 1920, false]);
+  assert.throws(() => factsFrom('/a.mp4', '{"streams":[{"codec_type":"audio"}]}'), { key: 'recording.noVideo' });
+  assert.throws(() => factsFrom('/a.mp4', 'no'), { key: 'recording.unreadable' });
+});
