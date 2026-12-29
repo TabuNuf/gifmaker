@@ -46,6 +46,7 @@ async function setUp(t, behave) {
 
 const writesLast = (tool, args) => writeFile(args[args.indexOf('--output') + 1], 'gif!').then(() => 0);
 const gifOnly = (tool, args) => (tool.endsWith('gifski') ? writesLast(tool, args) : 0);
+const mp4Only = async (tool, args) => { if (args.at(-1) !== '-') await writeFile(args.at(-1), 'mp4'); return 0; };
 
 test('a GIF goes from ffmpeg into gifski, as arguments and not through a shell', async (t) => {
   const { media, job, calls, left } = await setUp(t, gifOnly);
@@ -119,4 +120,16 @@ test('facts are read from the picture, turned when the video is', () => {
   assert.deepEqual([turned.width, turned.height, turned.hasSound], [1080, 1920, false]);
   assert.throws(() => factsFrom('/a.mp4', '{"streams":[{"codec_type":"audio"}]}'), { key: 'recording.noVideo' });
   assert.throws(() => factsFrom('/a.mp4', 'no'), { key: 'recording.unreadable' });
+});
+
+test('an MP4 is made once by quality, or in two passes by size', async (t) => {
+  const { media, job, calls, left } = await setUp(t, mp4Only);
+  const mp4 = { ...job, format: 'mp4', sound: true };
+  await media.encode({ ...mp4, settings: { mode: 'quality', framesPerSecond: 60 } });
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].args.includes('0:a:0'));
+  await media.encode({ ...mp4, sound: false, settings: { mode: 'size', videoBitrate: 1e6, framesPerSecond: 60 } });
+  assert.deepEqual(calls.slice(1).map((c) => c.args[c.args.indexOf('-pass') + 1]), ['1', '2']);
+  assert.ok(calls.slice(1).every((c) => !c.args.includes('0:a:0') && c.args.includes('-an')));
+  assert.equal((await left()).length, 2);
 });

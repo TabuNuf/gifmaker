@@ -27,3 +27,24 @@ export function gifCommands(job, tools, file) {
     },
   ];
 }
+
+const X264 = ['-c:v', 'libx264', '-preset', 'slow', '-pix_fmt', 'yuv420p'];
+const SOUND = ['-c:a', 'aac', '-b:a', '128k', '-ac', '2'];
+
+function mp4Command(job, tools, rate, ending) {
+  return { tool: tools.ffmpeg, args: [...QUIET, ...cut(job), '-map', '0:v:0', '-vf', picture(job), ...X264, ...rate, ...ending] };
+}
+
+// One step by quality, or two passes at a bitrate: the first measures, the second spreads the size.
+export function mp4Steps(job, tools, file, passLog) {
+  const { settings } = job;
+  const sound = job.sound ? ['-map', '0:a:0', ...SOUND] : ['-an'];
+  // The index goes first in the file, so a page can play it before it is all there.
+  const ending = [...sound, '-map_metadata', '-1', '-movflags', '+faststart', '-f', 'mp4', file];
+  if (settings.mode === 'quality') return [mp4Command(job, tools, ['-crf', '18'], ending)];
+  const pass = (n) => ['-b:v', String(Math.floor(settings.videoBitrate)), '-pass', String(n), '-passlogfile', passLog];
+  return [
+    mp4Command(job, tools, pass(1), ['-an', '-f', 'null', '-']),
+    mp4Command(job, tools, pass(2), ending),
+  ];
+}

@@ -1,8 +1,8 @@
-// Adapter: reads recordings and makes GIF files with ffmpeg and gifski.
+// Adapter: reads recordings and makes GIF and MP4 files with ffmpeg and gifski.
 import { createHash, randomUUID } from 'node:crypto';
 import { access, constants, mkdir, readdir, rename, rm, stat } from 'node:fs/promises';
 import { delimiter, join } from 'node:path';
-import { gifCommands } from './commands.js';
+import { gifCommands, mp4Steps } from './commands.js';
 import { factsFrom, probeArgs } from './probe.js';
 import { readOutput, runChain } from './processes.js';
 
@@ -59,7 +59,7 @@ export class MediaTools {
     const working = `working-${randomUUID()}`;
     const part = join(this.#folder, `${working}.${job.format}`);
     try {
-      await this.#make(job, part, signal);
+      await this.#make(job, part, join(this.#folder, working), signal);
       const { size } = await stat(part);
       await rename(part, file);
       return { file, bytes: size };
@@ -72,13 +72,18 @@ export class MediaTools {
     await rm(this.#folder, { recursive: true, force: true });
   }
 
-  async #make(job, part, signal) {
+  async #make(job, part, passLog, signal) {
     this.#require('ffmpeg');
-    this.#require('gifski');
-    await runChain(this.#startProcess, gifCommands(job, this.#tools, part), signal);
+    if (job.format === 'gif') {
+      this.#require('gifski');
+      return runChain(this.#startProcess, gifCommands(job, this.#tools, part), signal);
+    }
+    for (const step of mp4Steps(job, this.#tools, part, passLog)) {
+      await runChain(this.#startProcess, [step], signal);
+    }
   }
 
-  // Unfinished files start with the job's working name.
+  // Unfinished files and the two-pass log all start with the job's working name.
   async #clean(working) {
     const names = await readdir(this.#folder).catch(() => []);
     await Promise.all(names.filter((name) => name.startsWith(working))
