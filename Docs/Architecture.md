@@ -2,7 +2,7 @@
 
 GifMaker is built from modules wired in one composition root. The general rules are in `Docs/Standard/Core/03-Design.md`; this file holds this project's instance of them.
 
-Built so far: EPIC-002. EPIC-003 builds `projects`, `store` and the preview window's Live view. Not planned yet: `squares`, the preview's Result view, `sample` and the size estimate.
+Built so far: EPIC-002 and EPIC-003. Not built yet: `squares`, the preview's Result view, `sample` and the size estimate.
 
 ## The stack
 
@@ -74,7 +74,7 @@ It has its own test, which feeds it a forbidden import and expects a failure.
 | `bridge` | Checks each message from a window and passes it to the workspace; sends sheets back | `Bridge` | `Workspace`, `windows` |
 | `windows` | Opens the main and preview windows, the preview in the clip's shape, and keeps their pages in place. Remembering sizes comes with a later epic | `Windows` | |
 | `folders` | Picks the data, cache and Downloads folders, moved by `GIFMAKER_HOME` | `chooseFolders` | |
-| `recordingProtocol` | Serves the open recording to the pages, in ranges so seeking works. Results come with the preview window | `RecordingProtocol` | A function from an id to the open recording's path |
+| `recordingProtocol` | Serves the open recording to the pages, in ranges so seeking works. Results come with the preview's Result view | `RecordingProtocol` | A function from an id to the open recording's path |
 
 The domain reaches the outside through three interfaces. Each is defined in the lowest module that uses it, and tests pass fakes for them:
 

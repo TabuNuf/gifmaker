@@ -110,6 +110,12 @@ test('play opens the preview in the shape of the clip, and starts it again when 
   }
   assert.equal(pictures.size, 3);
 
+  // Paused by hand, play starts it again too.
+  await preview.key(' ', { code: 'Space' });
+  await preview.until("document.querySelector('video').paused");
+  await click(page, 'Play clip');
+  await preview.until("!document.querySelector('video').paused", 3000);
+
   await choose(page, 'Plays', 'Once');
   const finished = "[...document.querySelectorAll('button')].some((each) => each.textContent === 'Play again' && each.offsetParent)";
   await preview.until(finished);

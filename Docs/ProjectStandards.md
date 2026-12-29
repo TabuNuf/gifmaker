@@ -41,6 +41,13 @@ Why: a standard changed from inside each project slides, because every project s
 - A change to a screen is checked by driving the real app with `test/support/runningApp.js`, on a scratch home, with a screenshot at the smallest and a large size.
   Why: it drops files, draws and types as a person does, and it needs no test code inside the app.
 
+## Saved files
+
+- A saved file is written whole under a temporary name and then renamed. One that cannot be read, or that a newer version wrote, is left where it is and never replaced or deleted.
+  Why: the clips are Tabu's work, and a half-written file or an older app would lose them without a word.
+- What is read from a saved file goes through the same rules as new input before it is used. A bad clip is dropped, never the whole project.
+  Why: a file can be edited, cut short or come from an earlier version.
+
 ## Encoding
 
 - Every encode starts from the recording, never from an earlier result.
@@ -67,6 +74,7 @@ Why: a standard changed from inside each project slides, because every project s
 ## Changelog
 
 - 2026-12-29: file created.
+- 2026-12-29: saved files, from EPIC-003.
 - 2026-12-29: screens checked by driving the real app; compression measured before it goes in, from EPIC-002.
 - 2026-12-29: `gifsicle` dropped, since it lost more picture than `gifski`'s own quality setting for the same size.
 - 2026-12-29: stack, boundaries, tests, encoding, screens and release, from the interview and the first architecture.

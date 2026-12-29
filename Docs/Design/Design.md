@@ -109,7 +109,7 @@ Each clip has its own loop, set in the clip panel:
 
 - A second window that plays the selected clip as its loop says, showing only its square. The play button on the clip's row, or in the clip panel, opens it. It follows the selection while it is open.
 - It opens in the clip's shape, between 320×240 and 960×720 *(starting values)*, and never larger than the clip's own pixels unless it would be under the least.
-- Play again starts a clip that has played its last time. So does the play button that opened it.
+- Play again starts a clip that has played its last time. The play button that opened it does too, and also starts one that was paused. Space pauses and goes on.
 - It has two views:
   - **Live** (the default): the recording cropped, updated as the square or the times change. It shows framing and timing, not compression.
   - **Result**: the real encoded file for one chosen destination, with its exact size. This is what will be exported.
@@ -181,7 +181,7 @@ All values are starting values, to be tuned on Tabu's own recordings. The order 
 ## Export
 
 - One Export button makes every file of every clip. Each clip can be left out with a tick box.
-- Files go to `Downloads/<recording name>/`, named `<clip>-<destination>.gif` or `.mp4`. An existing file is never overwritten; the new one gets a number. *(assumed)*
+- Files go to `Downloads/<project name>/`, named `<clip>-<destination>.gif` or `.mp4`. An existing file is never overwritten; the new one gets a number. *(assumed)*
 - A list shows each file as waiting, working, done with its size, or failed with the reason. One failure does not stop the others.
 - Export can be cancelled. Finished files stay, half-made ones are removed.
 - A result already made for the preview is reused when nothing has changed.
@@ -195,8 +195,8 @@ Everything stays on this Mac. The app sends nothing over the network. *(assumed)
 |---|---|---|
 | Projects: the recording's path, game, clips | The app's data folder, one file per project | Until deleted in the app |
 | Games and their saved squares | The app's data folder | Until deleted in the app |
-| Results and samples | The app's cache folder | Cleared when the project closes |
-| Exported files | `Downloads/<recording name>/` | Tabu's to keep |
+| Results and samples | The app's cache folder | Cleared when the app starts |
+| Exported files | `Downloads/<project name>/` | Tabu's to keep |
 
 Changes save by themselves. Deleting a project never touches the recording or exported files. No personal data is stored.
 

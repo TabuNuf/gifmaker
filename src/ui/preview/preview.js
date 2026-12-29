@@ -208,8 +208,8 @@ function show(sheet) {
   const key = JSON.stringify([next, clip.id, clip.start, clip.end, clip.loop]);
   const changed = key !== playing;
   const moved = JSON.stringify(clip.square) !== square;
-  // Play pressed on a clip that has played its last time.
-  const replay = sheet.plays !== asked && phase === 'done';
+  // Play pressed on a clip that has played its last time, or was paused.
+  const replay = sheet.plays !== asked && (phase === 'done' || paused);
   asked = sheet.plays;
   playing = key;
   square = JSON.stringify(clip.square);
