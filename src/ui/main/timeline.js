@@ -97,15 +97,17 @@ export function createTimeline({ send, seek, time }) {
   const showEdge = ({ part, times }) => seek(part === 'end' ? times.end - 0.5 / sheet.recording.framesPerSecond : times.start);
 
   content.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || drag || event.target.closest('.menu, input')) return;
+    // With Cmd or the right button the timeline is pulled from anywhere on it. Control makes a right click on a Mac.
+    const pulls = event.button === 2 || (event.button === 0 && (event.metaKey || event.ctrlKey));
+    if ((event.button !== 0 && !pulls) || drag || event.target.closest('.menu, input')) return;
     const id = event.target.closest('.timeline-row')?.dataset.clip;
     if (event.target.closest('.row-lead')) return;
     event.preventDefault();
     document.activeElement?.blur();
     const bar = event.target.closest('.bar');
     // Empty space under the ruler pulls a zoomed timeline along. A click there places the playhead.
-    if (!bar && !zoom.widest() && !event.target.closest('.ruler')) {
-      drag = { part: 'view', x: event.clientX, from: zoom.view().from, pointer: event.pointerId };
+    if (pulls || (!bar && !zoom.widest() && !event.target.closest('.ruler'))) {
+      drag = { part: 'view', seeks: !pulls, x: event.clientX, from: zoom.view().from, pointer: event.pointerId };
       return;
     }
     if (!bar) {
@@ -153,7 +155,7 @@ export function createTimeline({ send, seek, time }) {
     content.classList.remove('pulling');
   };
   content.addEventListener('pointerup', (event) => {
-    if (drag?.part === 'view' && !drag.pulled) seek(at(event));
+    if (drag?.seeks && !drag.pulled) seek(at(event));
     finish();
   });
   content.addEventListener('pointercancel', finish);

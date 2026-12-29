@@ -79,6 +79,17 @@ test('a clip is trimmed on a zoomed timeline, narrowed, played back and forth an
   assert.equal(await page.run(time), before);
   await page.drag([x + 80, empty], [x + 40, empty], [x, empty]);
   assert.ok(Math.abs((await rect(page, '.bar')).x - near.x) < 2);
+  // The ruler does the same with Cmd or the right button, and a click with them moves nothing.
+  const ruler = await rect(page, '.ruler');
+  const top = ruler.y + ruler.height / 2;
+  for (const hold of [{ modifiers: 4 }, { button: 'right' }]) {
+    await page.dragWith(hold, [x, top], [x - 30, top], [x - 60, top]);
+    assert.ok(Math.abs((await rect(page, '.bar')).x - near.x + 60) < 2, JSON.stringify(hold));
+    await page.dragWith(hold, [x - 60, top], [x - 30, top], [x, top]);
+    await page.dragWith(hold, [x, top]);
+    assert.ok(Math.abs((await rect(page, '.bar')).x - near.x) < 2);
+    assert.equal(await page.run(time), before);
+  }
   await page.drag([x, empty]);
   await page.until(`${time} !== ${JSON.stringify(before)}`);
 

@@ -59,8 +59,14 @@ class Page {
   }
 
   // Mouse from the first point through the others, let go at the last.
-  async drag(...points) {
-    const send = (type, [x, y]) => this.call('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+  drag(...points) {
+    return this.dragWith({}, ...points);
+  }
+
+  // `button` is 'left' or 'right'; `modifiers` is 4 for Cmd.
+  async dragWith({ button = 'left', modifiers = 0 }, ...points) {
+    const held = button === 'right' ? 2 : 1;
+    const send = (type, [x, y]) => this.call('Input.dispatchMouseEvent', { type, x, y, button, modifiers, buttons: type === 'mouseReleased' ? 0 : held, clickCount: 1 });
     await send('mousePressed', points[0]);
     for (const point of points.slice(1)) await send('mouseMoved', point);
     await send('mouseReleased', points.at(-1));
