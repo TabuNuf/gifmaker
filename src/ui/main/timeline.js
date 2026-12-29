@@ -18,6 +18,7 @@ export function createTimeline({ send, seek, time }) {
   const ruler = make('timeline-row ruler', content);
   const zoom = createTimelineZoom({
     time,
+    count: () => sheet.clips.length,
     selected: () => sheet.clips.find((clip) => clip.id === sheet.selected),
     onChange: redraw,
   });
@@ -40,7 +41,8 @@ export function createTimeline({ send, seek, time }) {
   function movePlayhead() {
     if (!sheet?.recording) return;
     // The view follows a time that has changed, unless something is dragged.
-    const moved = time() !== shownTime;
+    // A finished seek can land a hair from where it was sent.
+    const moved = Math.abs(time() - shownTime) > 0.001;
     shownTime = time();
     if (moved && !drag) zoom.follow();
     const view = zoom.view();
@@ -52,14 +54,20 @@ export function createTimeline({ send, seek, time }) {
   function mark() {
     if (!sheet?.recording) return;
     const view = zoom.view();
-    const fine = tickStep(view.span, scale.clientWidth) < 1;
+    const step = tickStep(view.span, scale.clientWidth);
+    const fine = step < 1;
+    // Pixels a label takes.
+    const label = fine ? 56 : 36;
     scale.replaceChildren(...ticks(view, scale.clientWidth).map((each) => {
       const tick = document.createElement('span');
       tick.className = 'tick';
       tick.textContent = fine ? formatTime(each) : formatTime(each).replace(/\.00$/, '');
       tick.style.left = `${share(each, view) * 100}%`;
-      // The last label would run off the end.
-      tick.classList.toggle('tick-last', share(each, view) > 0.95);
+      // A label with no room before the end turns back, or goes when it would meet the one before.
+      if ((1 - share(each, view)) * scale.clientWidth < label) {
+        if ((step / view.span) * scale.clientWidth >= 2 * label) tick.classList.add('tick-last');
+        else tick.textContent = '';
+      }
       return tick;
     }));
   }
@@ -162,6 +170,8 @@ export function createTimeline({ send, seek, time }) {
           if (drag?.id === id) drag = null;
         }
       }
+      // Clips that come with a recording are not new ones.
+      const made = opened ? undefined : sheet.clips.find((clip) => !rows.has(clip.id));
       sheet.clips.forEach((clip, i) => {
         if (!rows.has(clip.id)) rows.set(clip.id, createRow(clip.id, { send }));
         const { element: row } = rows.get(clip.id);
@@ -172,6 +182,9 @@ export function createTimeline({ send, seek, time }) {
       hint.hidden = sheet.clips.length > 0;
       zoom.refresh();
       if (opened) mark();
+      const picked = sheet.clips.find((clip) => clip.id === sheet.selected);
+      if (made) zoom.added(made, scale.clientWidth);
+      else if (reselected && picked && !drag) zoom.reveal(picked);
       if (reselected) rows.get(sheet.selected)?.element.scrollIntoView({ block: 'nearest' });
       movePlayhead();
     },

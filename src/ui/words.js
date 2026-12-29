@@ -14,6 +14,7 @@ export const words = Object.freeze({
     add: 'New clip',
   }),
   timeline: Object.freeze({
+    heading: (count) => `Clips (${count})`,
     actions: 'Clip actions',
     rename: 'Rename',
     duplicate: 'Duplicate',

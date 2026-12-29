@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fitTo, follow, inView, panBy, placeBar, whole, zoomAt, zoomLimits } from '../src/ui/main/timeView.js';
+import { fitTo, follow, inView, panBy, placeBar, reveal, tooThin, whole, zoomAt, zoomLimits } from '../src/ui/main/timeView.js';
 
 test('zooming keeps the time under the pointer in its place', () => {
   const all = whole(1860);
@@ -24,7 +24,7 @@ test('a view shows from 2 seconds to the whole recording, and stays in it', () =
 test('fitting a clip leaves a quarter of its length on each side', () => {
   assert.deepEqual(fitTo(100, 108, 1860), { from: 98, span: 12 });
   assert.deepEqual(fitTo(0, 8, 1860), { from: 0, span: 12 });
-  assert.deepEqual(fitTo(100, 100.5, 1860), { from: 99.875, span: 2 });
+  assert.deepEqual(fitTo(100, 100.5, 1860), { from: 99.25, span: 2 });
   assert.deepEqual(fitTo(2, 60, 60), whole(60));
 });
 
@@ -53,4 +53,19 @@ test('the ends of the zoom are known', () => {
   assert.deepEqual(zoomLimits(whole(60), 60), { closest: false, widest: true });
   assert.deepEqual(zoomLimits({ from: 0, span: 2 }, 60), { closest: true, widest: false });
   assert.deepEqual(zoomLimits(whole(1.5), 1.5), { closest: true, widest: true });
+});
+
+test('a new clip on a long recording is too thin until it is fitted', () => {
+  const clip = { start: 930, end: 939 };
+  assert.equal(tooThin(clip, whole(1860), 444), true);
+  assert.equal(tooThin(clip, fitTo(clip.start, clip.end, 1860), 444), false);
+  assert.equal(tooThin({ start: 0, end: 3 }, whole(20), 444), false);
+});
+
+test('a clip out of view is brought in at the same zoom', () => {
+  const view = { from: 100, span: 10 };
+  assert.equal(reveal(view, { start: 95, end: 101 }, 1860), view);
+  assert.deepEqual(reveal(view, { start: 500, end: 504 }, 1860), { from: 497, span: 10 });
+  assert.deepEqual(reveal(view, { start: 500, end: 540 }, 1860), { from: 499, span: 10 });
+  assert.deepEqual(reveal(view, { start: 0, end: 4 }, 1860), { from: 0, span: 10 });
 });

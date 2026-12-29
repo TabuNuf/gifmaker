@@ -1,7 +1,7 @@
 /* The main window: a grid that fills it, where the video takes the extra room. */
 :root {
   /* The play button and time before the slider; the timeline's heading and names take the same width. */
-  --lead: 232px;
+  --lead: 256px;
   --scrollbar: 10px;
 }
 
@@ -177,7 +177,8 @@ body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 .track .status-chip { position: absolute; top: 4px; line-height: 18px; z-index: 1; }
 
 /* The ruler row is lower than a full control. */
-.zoom { padding-right: var(--space-1); }
+.zoom { padding: 0 var(--space-1) 0 var(--space-2); }
+.zoom h2 { flex: 1; margin: 0; font-size: var(--font-size); white-space: nowrap; }
 .zoom .button, .zoom .icon-button { min-height: 24px; height: 24px; }
 .zoom .icon-button { width: 24px; }
 .zoom .button { padding: 0 var(--space-2); font-size: var(--font-small); }
