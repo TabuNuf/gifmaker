@@ -1,0 +1,178 @@
+# GifMaker: Design
+
+In short: a Mac app that turns one gameplay recording into every GIF and MP4 a release needs, each cut, cropped and compressed to fit the site it goes to.
+Now testing: can one recording become all of a release's GIFs without redoing any of them?
+
+2026-12-29 · Tabu
+
+What the app is now. The source of truth for what gets built. When code and this document disagree, one of them changes in the same commit and the Changelog says which.
+
+Lines marked *(assumed)* were not said in the interview. They are starting decisions, and Tabu can change any of them.
+
+## Purpose
+
+Tabu records gameplay as MP4 and needs short clips from it for Steam, itch.io, social media, Reddit and release notes. Today that means uploading to random websites, getting a file of the wrong size or quality, and doing it again.
+
+GifMaker does the whole path on this Mac: drop in a recording, mark the parts worth showing, press Export once, and find finished files in Downloads.
+
+**Version one is finished when** Tabu drops in one recording, exports all its GIFs without redoing any, and can add the files straight to posts.
+
+Left out for now:
+
+- Text on top of a clip. Planned for after version one.
+- Making sound clips and adding them to a clip. Planned for after version one.
+- A square that moves or zooms during a clip. *(assumed)*
+- Joining several time ranges into one GIF. A clip is one continuous range. *(assumed)*
+- Recording the screen, uploading or posting, and other users or computers.
+- Undo. *(assumed)*
+
+## Users and their jobs
+
+One user, Tabu, on this Mac. The job is to go from a recording to a set of post-ready files in one sitting. Done means every file fits its site the first time.
+
+## Words
+
+| Word | Meaning |
+|---|---|
+| Recording | The MP4 dropped into the app. Never changed |
+| Square | A rectangle on the video: the part of the picture a clip shows. Any proportions |
+| Clip | A name, a square, a start and an end, and one or more destinations |
+| Saved square | A named square kept for a game and reused on its other recordings |
+| Destination | A place a file goes, with its shape, width, formats and size limit |
+| Project | One recording, its game and its clips, saved by the app |
+
+## Platforms and screens
+
+| Screen | Orientation | Full screen, windowed or both |
+|---|---|---|
+| Tabu's Mac (macOS on Apple silicon), main window | Landscape | Windowed, resizable, 1000×650 at the smallest *(assumed)* |
+| The same Mac, preview window | Follows the clip's shape | Windowed, resizable, 320×240 at the smallest *(assumed)* |
+
+The main window is checked at 1000×650, 1280×800, 1920×1080 and 2560×1440. When it grows, the video takes the extra room; when it shrinks, the timeline scrolls and nothing is cut off.
+
+## Opening a recording
+
+- Drop an MP4 on the window, or choose one with Open. Any other file is refused with a line that says why.
+- The app asks which game the recording belongs to: pick one from the list or type a new name. The last game used is preselected.
+- Opening a recording that already has a project brings its clips back.
+- If a recording has moved since last time, the app asks where it is and keeps the clips.
+- The recording is only ever read, never written, moved or deleted. *(assumed)*
+
+## Finding the moment
+
+- The video fills the main area, with a slider under it that scrubs back and forth. The picture follows the slider while it is dragged.
+- Space plays and pauses. Left and right arrows step one frame, with Shift one second. I and O set the start and end of the selected clip at the slider's position. *(assumed)*
+
+## Squares
+
+- Drag on the video to draw a square, then give it a name. That creates a clip starting at the slider's position, 5 seconds long, or shorter at the end of the recording. *(5 seconds is a starting value)*
+- A square can be moved and resized by its edges and corners. It stays inside the picture and is at least 64×64 recording pixels.
+- **Saved squares, per game.** "Save for this game" keeps a square under its name. It then appears in the list for every recording of that game, and choosing it adds a clip. Positions are kept as shares of the picture, so they fit a recording at another resolution.
+- Changing a clip's square never changes the saved one, or the reverse.
+- **Ready-made shapes.** Landscape 16:9, square 1:1, portrait 4:5, vertical 9:16 and the itch.io cover (630×500). A destination puts the shape it offers first. Choosing one draws a square locked to those proportions, as large as fits. It can be moved and resized but keeps the proportions until unlocked.
+
+## Timeline
+
+- The timeline runs the length of the recording, with one named bar per clip, each on its own row. Clips may overlap in time.
+- Drag a bar to move the clip, or drag its ends to change when it starts and stops. The length shows in seconds.
+- The shortest clip is 0.5 seconds. A destination's longest length is a warning on the bar, not a block.
+- Clicking a bar selects the clip, shows its square on the video and opens it in the preview window.
+- A clip can be renamed, duplicated and deleted.
+
+## Preview window
+
+- A second window that loops the selected clip, showing only its square.
+- It has two views:
+  - **Live** (the default): the recording cropped, updated as the square or the times change. It shows framing and timing, not compression.
+  - **Result**: the real encoded file for one chosen destination, with its exact size. This is what will be exported.
+- Changing the clip makes the result out of date. The window goes back to Live.
+
+## Destinations
+
+A clip can have several destinations, and each makes its own file. Tabu picks GIF, MP4 or both per destination, where the site takes both. GIF is preselected, except where the table says MP4 first.
+
+| Destination | Shape | Width | Limit per file | Other limits | Formats | Source |
+|---|---|---|---|---|---|---|
+| Steam store page, About This | Free, 16:9 offered | 1170 | 5 MB | 12 s; 15 MB for all screenshots and GIFs on the page | GIF, MP4 | [Steam: assets](https://partner.steamgames.com/doc/store/page/assets), [Steam: description](https://partner.steamgames.com/doc/store/page/description) |
+| Steam event or announcement | Free, 16:9 offered | 800 | 5 MB *(assumed, none stated)* | | GIF | [Steam: events](https://partner.steamgames.com/doc/marketing/event_tools) |
+| itch.io cover | 630×500, locked | 630 | 3 MB *(second-hand)* | | GIF | Image guides and itch.io forum posts |
+| itch.io page | Free | 960 *(assumed)* | 3 MB *(second-hand)* | | GIF | As above |
+| X | Free | 1280 | 15 MB for GIF | GIF: 1280×1080, 350 frames, 300 million pixels over all frames | GIF, MP4 | [X: media](https://docs.x.com/x-api/media/quickstart/best-practices) |
+| Bluesky | Free, 16:9 offered | 1280 *(assumed)* | 20 MB, our own cap; Bluesky takes 300 MB | 10 minutes | MP4 first, GIF | [Bluesky's app code](https://github.com/bluesky-social/social-app/blob/main/src/lib/constants.ts) |
+| Mastodon | Free, 16:9 offered | 1280 | 16 MB | GIF: 1280×720 pixels in all (921,600) per frame. Servers can set their own limits | MP4 first, GIF | [Mastodon: posting](https://docs.joinmastodon.org/user/posting/) |
+| Instagram Reel | 9:16 offered | 1080 | 50 MB, our own cap; Instagram takes 300 MB | 3 s at the shortest; 23 to 60 frames per second | MP4 only | [Instagram: media](https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media) |
+| Facebook | Free, 4:5 offered | 1080 *(assumed)* | 10 MB for GIF *(second-hand)*; 50 MB for MP4, our own cap | | MP4 first, GIF | [Third-party guide](https://www.ayrshare.com/docs/media-guidelines/facebook-pages) |
+| Reddit | Free | 1080 *(assumed)* | 20 MB *(second-hand)* | | GIF, MP4 | Third-party guides, which disagree |
+| Anywhere | Free | 800, editable | 10 MB, editable *(assumed)* | | GIF, MP4 | None: for release notes and other sites |
+
+Checked on 2026-12-29. Sites change these, so they are rows in one table with the date they were checked.
+
+- **MP4 first** marks the networks where GIF gains nothing: Bluesky takes a GIF as a video upload, Mastodon turns it into a soundless MP4, and Instagram refuses it. An MP4 of the same size looks better.
+- **Our own cap** keeps an upload small where the site would take a very large file. *(starting values)*
+- An MP4 keeps the recording's frame rate, up to 60. *(assumed)*
+- 1 MB counts as 1,000,000 bytes, the stricter reading.
+- The app aims for 95% of a limit. *(starting value)*
+- A file is never made larger than its square in the recording. When the square has fewer pixels than the destination's width, the file keeps the square's width and the app says so.
+- The Steam store page shows a running total of its clips against the 15 MB, since Valve counts the whole page.
+
+## Size and quality
+
+Two controls per clip and destination: **width**, starting at the destination's, and **quality**, starting at Automatic.
+
+**The estimate.** Each clip shows its expected size beside the limit ("about 3.2 of 5 MB"). It comes from encoding a few short samples of the clip in the background and scaling up, because size depends far more on motion and detail than on resolution. It updates about half a second after a change. Target: within 20% of the real file. Once a result exists, its exact size replaces the estimate.
+
+**Automatic.** The app finds the best quality that fits. It has a fixed ladder of settings, best first, encodes the clip at one step, and moves up or down depending on whether the file fits. Halving the ladder each time takes at most 4 encodes.
+
+| Step | Frames per second | Encoder quality | Extra compression | Width |
+|---|---|---|---|---|
+| 1 | 25 | 95 | 0 | 100% |
+| 2 | 25 | 90 | 20 | 100% |
+| 3 | 25 | 85 | 40 | 100% |
+| 4 | 20 | 85 | 40 | 100% |
+| 5 | 20 | 80 | 60 | 100% |
+| 6 | 15 | 80 | 60 | 100% |
+| 7 | 15 | 75 | 80 | 100% |
+| 8 | 15 | 75 | 80 | 85% |
+| 9 | 15 | 75 | 80 | 70% |
+
+All values are starting values, to be tuned on Tabu's own recordings. The order is the design: colour detail goes first, then smoothness, then sharpness.
+
+- **Every try starts again from the recording.** Compressing an already compressed GIF adds damage each time, so the passes repeat the whole encode with better settings and never stack on an earlier result.
+- **A GIF is made in three stages:** cut, crop and scale from the recording; build the GIF with colours chosen for each part of the clip; then remove what barely changes between frames.
+- **An MP4** is made at high quality first. If it is over the limit, it is made again in two passes: one measures the clip, the second spreads the allowed size over it. The first is judged by quality, the second by size, so a file is made at most 3 times. It counts as not fitting when the picture would get less than 500 kbit per second. *(starting value)*
+- **Sound.** An MP4 keeps the recording's sound, cut to the clip, and each file has a Sound tick. It starts on for X, Bluesky, Instagram, Facebook, Reddit and Anywhere, and off for the Steam store page and Mastodon, where a silent clip loops like a GIF. *(the starting ticks are assumed)* A GIF cannot hold sound, and a recording without sound has no tick.
+- **When the last step does not fit**, the app says so on the clip before export and offers what would help: a shorter clip, a smaller width, or MP4 where the site takes it. It never exports a file over the limit without saying so.
+- **Manual quality.** Choosing a step by hand turns Automatic off for that file. The estimate then shows whether it fits.
+
+## Export
+
+- One Export button makes every file of every clip. Each clip can be left out with a tick box.
+- Files go to `Downloads/<recording name>/`, named `<clip>-<destination>.gif` or `.mp4`. An existing file is never overwritten; the new one gets a number. *(assumed)*
+- A list shows each file as waiting, working, done with its size, or failed with the reason. One failure does not stop the others.
+- Export can be cancelled. Finished files stay, half-made ones are removed.
+- A result already made for the preview is reused when nothing has changed.
+- When it is done, "Show in Finder" opens the folder.
+
+## Data
+
+Everything stays on this Mac. The app sends nothing over the network. *(assumed)*
+
+| What | Where | How long |
+|---|---|---|
+| Projects: the recording's path, game, clips | The app's data folder, one file per project | Until deleted in the app |
+| Games and their saved squares | The app's data folder | Until deleted in the app |
+| Results and samples | The app's cache folder | Cleared when the project closes |
+| Exported files | `Downloads/<recording name>/` | Tabu's to keep |
+
+Changes save by themselves. Deleting a project never touches the recording or exported files. No personal data is stored.
+
+## Open questions
+
+- Does the Steam store page play an MP4's sound? The docs do not say. One test upload answers it.
+- The itch.io, Reddit and Facebook GIF limits need one test upload each.
+
+## Changelog
+
+- 2026-12-29: first version, from the interview with Tabu.
+- 2026-12-29: Bluesky, Mastodon, Instagram and Facebook added as destinations, with MP4 first where the network turns a GIF into video; the ready-made shapes named.
+- 2026-12-29, EPIC-002: MP4s keep the recording's sound, with a tick per file. Steam store clips can be GIF or MP4, with GIF preselected. Sound clips added to the later list.

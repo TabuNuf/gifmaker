@@ -1,0 +1,65 @@
+# Project standards
+
+This project's own rules. `Docs/Standard/` is a copy of ClaudeStandards and is never edited here. What this project adds to it, or does differently, is written in this file. Where the two differ, this file wins for this project, and the rule it replaces has a row in `Docs/Standard/Deviations.md`.
+Why: a standard changed from inside each project slides, because every project sees it from its own context.
+
+- Every rule has its why on the next line, under a heading for its subject.
+- Nothing here is pushed to ClaudeStandards. A rule another project would need too is named to the designer, who decides whether it is written into the standard there. A rule that was is deleted here at the pull that brings it.
+- A new rule gets a line in the Changelog at the end.
+
+## Stack
+
+- Plain JavaScript with ES modules, no interface framework and no build step. Electron is the only npm package; another needs Tabu's yes.
+  Why: two windows and one user do not need a framework, and every package is one more thing to update.
+- `ffmpeg`, `gifski` and `gifsicle` come from Homebrew and are found at start. They are not copied into the app.
+  Why: GifMaker runs only on Tabu's Mac. `gifski` is AGPL and `gifsicle` GPL, so sharing the app with others means reading those licences first.
+
+## Boundaries
+
+- One folder per tier under `src/`, held by `test/boundaries.test.js` as `Docs/Architecture.md` describes. The composition root is `src/main.js`.
+  Why: a test needs no linter set-up and runs in milliseconds.
+- The main process holds all state. A window keeps only what a drag in progress needs.
+  Why: the main and preview windows show the same clip, and two owners would drift apart.
+
+## Tests
+
+- The runner is Node's own (`node --test`), with no packages. The scripts are named in `package.json`:
+
+  | Category | Command | What runs |
+  |---|---|---|
+  | Build | `npm run check` | A syntax check of every file under `src/` and `test/` |
+  | Development | `npm test` | Domain, adapters against a fake process, boundaries, styles |
+  | Audit | `npm run test:audit` | Development, then whole flows with the real tools on a short made-up video |
+  | Performance | `npm run test:performance` | Encode times, estimate accuracy, quality ladder sizes |
+
+  Why: Development has to stay under 2 minutes, and real encodes would fill it.
+- Test videos are made by `ffmpeg` when the test runs. No recording is committed.
+  Why: recordings are large, and git keeps them forever.
+- The data, cache and Downloads folders can be pointed elsewhere with one setting, `GIFMAKER_HOME`. Tests and hand checks always set it.
+  Why: a check must never touch Tabu's real projects or fill Downloads.
+
+## Encoding
+
+- Every encode starts from the recording, never from an earlier result.
+  Why: each lossy pass over a compressed GIF adds damage that the next one cannot remove.
+- A site's limits live only in the `destinations` table, each row with its source and the date it was checked.
+  Why: sites change their limits, and a number repeated in code would be missed.
+- A change to the quality ladder is judged on real gameplay, by looking at the result and its size.
+  Why: made-up test videos compress very differently from a game.
+
+## Screens and gallery
+
+- The main window is checked at 1000×650, 1280×800, 1920×1080 and 2560×1440.
+  Why: these are the smallest size and the usual desktop sizes named in the design doc.
+- The component gallery is a page of the app, opened with `npm run gallery`.
+  Why: components are seen in the same browser engine and styles the app uses.
+
+## Release
+
+- GifMaker is not marketed, so it has no `Docs/Marketing/` and no release kit.
+  Why: Tabu is its only user.
+
+## Changelog
+
+- 2026-12-29: file created.
+- 2026-12-29: stack, boundaries, tests, encoding, screens and release, from the interview and the first architecture.

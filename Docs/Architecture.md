@@ -1,0 +1,205 @@
+# Architecture
+
+GifMaker is built from modules wired in one composition root. The general rules are in `Docs/Standard/Core/03-Design.md`; this file holds this project's instance of them.
+
+Nothing here is built yet. This is the plan the first epic starts from.
+
+## The stack
+
+- Electron and plain JavaScript (ES modules), with no interface framework and no build step. Electron is the only npm package.
+- Three command-line tools do the video work, installed with Homebrew: `ffmpeg` (with `ffprobe`) cuts, crops, scales and makes MP4; `gifski` builds the GIF; `gifsicle` compresses it further.
+- The app looks for the tools at start. When one is missing it names it and shows the install command.
+
+## Processes
+
+Electron runs one main process and one page process per window.
+
+- **The main process holds all state.** Both windows show the same project, so one owner keeps them in step.
+- **Windows** draw what they are sent and send back what the user did. They have no file access.
+- A window sends an **intent** (`trimClip`, `selectClip`). The main process applies it and sends a new **sheet**, plain data ready to draw, to each window it concerns.
+- While a square or bar is dragged, the window draws it at once and sends intents at most once per frame.
+
+```mermaid
+flowchart LR
+  Main[Main window] -- intent --> Bridge
+  Preview[Preview window] -- intent --> Bridge
+  Bridge --> Workspace
+  Workspace -- sheet --> Bridge
+  Bridge --> Main
+  Bridge --> Preview
+  Workspace -- through ports --> Adapters
+  Adapters --> Tools[ffmpeg, gifski, gifsicle]
+  Adapters --> Disk[(Data, cache, Downloads)]
+```
+
+## Layers
+
+| Tier | Folder | Modules | May reference | Never references |
+|---|---|---|---|---|
+| Domain | `src/domain/` | `geometry`, `recording`, `destinations`, `clips`, `squares`, `fit`, `export`, `workspace` | Lower domain modules only | Electron, `node:` built-ins, the interface, adapters |
+| Adapters | `src/adapters/` | `media`, `store`, `output` | The domain's public entries, `node:` built-ins | Electron, the interface, the shell, each other |
+| Shell | `src/shell/` | `bridge`, `windows`, `recordingProtocol` | Electron, `node:` built-ins, the workspace's public entry | Adapters, the interface's internals |
+| Interface | `src/ui/` | `main`, `preview`, `components`, `styles` | Its own folder, browser APIs | Everything else in `src/`: it knows only the bridge the preload script gives it |
+| Composition root | `src/main.js` | | Everything except `src/ui/` | |
+
+Domain order, low to high: geometry → recording → destinations → clips → squares → fit → export → workspace. A module may use any module before it.
+
+## How the boundaries are enforced
+
+`test/boundaries.test.js` reads every `import` under `src/` and fails on:
+
+- a tier or domain module the tables above forbid, `node:` built-ins included;
+- an import that reaches past a module's `index.js`;
+- an exported `let`, or an exported object made with `new` (shared mutable state);
+- a file over 300 lines without its own entry that names its split.
+
+It has its own test, which feeds it a forbidden import and expects a failure.
+
+## Modules
+
+| Module | Job | Public surface | Given by the root |
+|---|---|---|---|
+| `geometry` | Rectangles as shares of the picture: move, resize, lock proportions, convert to even pixel sizes | Pure functions | |
+| `recording` | A recording's facts: path, width, height, length, frame rate, whether it has sound | `Recording` | |
+| `destinations` | The table of sites and the check of a file or clip against a row | `destinations`, `checkAgainst` | |
+| `clips` | The clips of a project: add, rename, trim, move, delete, choose destinations and quality | `ClipList` | |
+| `squares` | Games and their saved squares | `SquareLibrary` | |
+| `fit` | The quality ladder, the search over it, and the size estimate from samples | `FitSearch`, `estimate` | An `Encoder` |
+| `export` | Which files to make, their names, and the queue that makes them | `ExportRun` | `FitSearch`, an `Output` |
+| `workspace` | The facade: every intent, the open project, the sheets, and events | `Workspace` | All ports and modules above |
+| `media` | Reads a recording's facts, makes GIF and MP4 files, runs and stops the tools | `MediaTools` | Tool paths, the cache folder, a function that starts a process |
+| `store` | Projects and games as JSON files | `JsonStore` | The data folder |
+| `output` | Puts a finished file in Downloads under a free name | `DownloadsOutput` | The Downloads folder |
+| `bridge` | Checks each message from a window and passes it to the workspace; sends sheets back | `Bridge` | `Workspace`, `windows` |
+| `windows` | Opens the main and preview windows, remembers their size and place | `Windows` | |
+| `recordingProtocol` | Serves the open recording and results to the pages, in ranges so seeking works | `RecordingProtocol` | A function that returns the allowed files |
+
+The domain reaches the outside through three interfaces. Each is defined in the lowest module that uses it, and tests pass fakes for them:
+
+- `Encoder`, in `fit`: `probe(path)`, `encode(job, signal)`, `sample(job, signal)`
+- `Output`, in `export`: `place(file, folder, name)`
+- `Store`, in `workspace`: `loadProject`, `saveProject`, `loadGames`, `saveGames`
+
+## Class diagram
+
+```mermaid
+classDiagram
+  class Workspace {
+    +open(path, game)
+    +apply(intent)
+    +startExport()
+    +cancelExport()
+    +onChange(listener)
+    +mainSheet()
+    +previewSheet()
+  }
+  class Recording {
+    +path
+    +width
+    +height
+    +seconds
+    +framesPerSecond
+    +hasSound
+  }
+  class ClipList {
+    +add(name, square, start)
+    +trim(id, start, end)
+    +reshape(id, square)
+    +remove(id)
+  }
+  class Clip {
+    +id
+    +name
+    +square
+    +start
+    +end
+    +targets
+  }
+  class SquareLibrary {
+    +save(game, name, square)
+    +forGame(game)
+  }
+  class FitSearch {
+    +run(clip, destination, signal)
+  }
+  class ExportRun {
+    +start()
+    +cancel()
+  }
+  class Encoder {
+    <<interface>>
+    +probe(path)
+    +encode(job, signal)
+    +sample(job, signal)
+  }
+  class Store {
+    <<interface>>
+    +loadProject(id)
+    +saveProject(project)
+    +loadGames()
+    +saveGames(games)
+  }
+  class Output {
+    <<interface>>
+    +place(file, folder, name)
+  }
+  Workspace --> Recording
+  Workspace --> ClipList
+  Workspace --> SquareLibrary
+  Workspace --> ExportRun
+  Workspace --> Store
+  Workspace --> Encoder
+  ClipList *-- Clip
+  ExportRun --> FitSearch
+  ExportRun --> Output
+  FitSearch --> Encoder
+  MediaTools ..|> Encoder
+  JsonStore ..|> Store
+  DownloadsOutput ..|> Output
+```
+
+## How a file is made
+
+1. `ExportRun` takes one clip and destination and asks `FitSearch` for a file.
+2. `FitSearch` picks the middle step of the ladder and asks the `Encoder` for a file at it.
+3. For a GIF, `media` runs `ffmpeg` (cut, crop, even frame rate, scale), then `gifski`, then `gifsicle`. For an MP4 it runs `ffmpeg` alone, with the clip's sound when its tick is on.
+4. `FitSearch` checks the size. For a GIF it moves up or down the ladder. For an MP4 it asks for one two-pass encode at the bitrate that fits, and one more slightly lower if that misses. It keeps the best file that fits, or reports that none did.
+5. `Output` places the file in Downloads.
+
+A finished file is kept in the cache under a key made from the recording's path, size and change date, the clip, the destination and the settings. The Result view and Export use the same key, so neither repeats the other's work.
+
+One file is encoded at a time, since the tools already use every core. Export goes before a preview result, and a result before estimates.
+
+## Safety
+
+- Windows run with `contextIsolation` and `sandbox` on and `nodeIntegration` off. The preload script exposes two functions: send an intent, listen for sheets.
+- The bridge knows a fixed list of intents and refuses any other, or one whose values have the wrong type.
+- `recordingProtocol` serves only the open recording and files in the cache folder. A page cannot ask for a path.
+- Tools are started with a list of arguments, never a shell command line, so a file name cannot run anything.
+- No module outside `store`, `output` and `media`'s cache writes to disk. None opens a network connection.
+
+## Patterns used
+
+- **Facade**: `Workspace`, the one thing the shell calls.
+- **Adapter**: `MediaTools`, `JsonStore`, `DownloadsOutput`.
+- **Observer**: the workspace's change events.
+
+Destinations and ladder steps differ only in numbers, so they are table rows and not classes.
+
+## Known hubs
+
+`Workspace` takes a piece of every feature. When it nears 300 lines, export and preview results move out first, into a second facade.
+
+## Departures
+
+Places where the code leaves this architecture on purpose, each decided by Tabu at an epic's close audit (`Docs/Standard/Core/01-Tasks.md`, Closing an epic).
+
+| Where | What | Why | Until |
+|---|---|---|---|
+
+## Design hooks
+
+| Hook | Why the later iteration needs it |
+|---|---|
+| A `version` number in every saved file | Text on clips will add fields, and old projects must still open |
+| An encode job is one plain object | Text and added sound clips become more fields that `media` reads |
