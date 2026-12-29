@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  HANDLES, fitWithin, keepInside, largestInside, move, resize, resizeTo, shapeOf, shapes, squareFromPoints, toPixels, withRatio,
+  HANDLES, fitWithin, keepInside, largestInside, move, proportionsOf, resize, resizeTo, shapeOf, shapes, squareFromPoints, toPixels, withRatio,
 } from '../src/domain/geometry/index.js';
 
 const picture = { width: 1280, height: 640 };
@@ -147,6 +147,18 @@ test('a corner keeps the opposite one, and a side handle grows the other axis ar
   const side = resize(start, 'e', 0.05, 0, full, shape);
   assert.equal(side.x, 0.25);
   assert.ok(Math.abs(side.y + side.height / 2 - (start.y + start.height / 2)) < 1e-9 && side.height > start.height);
+});
+
+test('a free square keeps the proportions it has, at every handle', () => {
+  const start = rect(0.3, 0.3, 0.37, 0.21);
+  const shape = proportionsOf(start, full);
+  near(resize(start, 'se', 0, 0, full, shape), start);
+  for (const handle of HANDLES) {
+    for (const delta of [-9, -0.05, 0.05, 9]) {
+      const made = resize(start, handle, delta, delta, full, shape);
+      assert.ok(Math.abs(ratioOf(made, full) - ratioOf(start, full)) < 1e-6 && inside(made), `${handle} ${delta}`);
+    }
+  }
 });
 
 test('a square that has the shape is left as it is, and a picture too small keeps the shape', () => {

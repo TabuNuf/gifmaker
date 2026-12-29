@@ -82,7 +82,7 @@ The main window is checked at 1000×650, 1280×800, 1920×1080 and 2560×1440. W
 
 - Drag on the video to draw a square, then give it a name. That creates a clip starting at the slider's position, 5 seconds long, or shorter at the end of the recording. *(5 seconds is a starting value)*
 - New clip makes the next drag draw a square, even on top of the selected one, which may cover the whole picture.
-- A square can be moved and resized by its edges and corners. It stays inside the picture and is at least 64×64 recording pixels.
+- A square can be moved and resized by its edges and corners. It stays inside the picture and is at least 64×64 recording pixels. Holding Shift while resizing a free square keeps the proportions it had when the drag began; pressing or letting go of Shift counts at once.
 - **The Squares menu**, beside New clip, holds the ready-made shapes, the project's game and the squares saved for it.
 - **Saved squares, per game.** "Save square" in the clip panel keeps the clip's square under the clip's name; the same name again replaces it. It then appears in the menu for every recording of that game, and choosing it adds a clip. A saved square can be deleted there. Saving with no game yet asks for the game's name first. Positions are kept as shares of the picture, so they fit a recording at another resolution.
 - Changing a clip's square never changes the saved one, or the reverse.
@@ -222,6 +222,7 @@ Changes save by themselves. Deleting a project never touches the recording or ex
 
 ## Changelog
 
+- 2026-12-29: Shift keeps a free square's proportions while it is resized, asked by Tabu.
 - 2026-12-29: exporting files that are already there asks to overwrite or skip them, in place of always adding a number, asked by Tabu.
 - 2026-12-29: a clip can be exported on its own from the clip panel, asked by Tabu.
 - 2026-12-29: a free square's ratio and pixels can be typed, and each follows the other, asked by Tabu.

@@ -1,5 +1,5 @@
 // The selected clip's square over the video: draw a new one, move it, resize it, name it.
-import { move, resize, shapeOf, squareFromPoints, HANDLES } from '../../domain/geometry/index.js';
+import { move, proportionsOf, resize, shapeOf, squareFromPoints, HANDLES } from '../../domain/geometry/index.js';
 import { textField } from '../components/index.js';
 import { words } from '../words.js';
 import { pictureRect, toBox, toShare } from './pictureArea.js';
@@ -100,6 +100,20 @@ export function createSquareLayer({ send, time }) {
     send({ type: 'reshapeClip', id: drag.id, square: drag.square });
   }
 
+  // The square follows the pointer. Shift keeps a free square's proportions, from the size it had at the start.
+  function follow(keep) {
+    const { mode, base, from, to } = drag;
+    const [dx, dy] = [to.x - from.x, to.y - from.y];
+    if (mode === 'draw') drag.square = squareFromPoints(from, to, sheet.recording);
+    else if (mode === 'move') drag.square = move(base, dx, dy);
+    else {
+      const shape = drag.shape ?? (keep ? proportionsOf(base, sheet.recording) : null);
+      drag.square = resize(base, mode, dx, dy, sheet.recording, shape);
+    }
+    draw();
+    wanted ||= requestAnimationFrame(sendShape);
+  }
+
   element.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || drag || !sheet?.recording || event.target.closest('.naming')) return;
     event.preventDefault();
@@ -119,13 +133,8 @@ export function createSquareLayer({ send, time }) {
     if (!drag) return;
     // A click that trembles is not a drag.
     if (!drag.square && Math.hypot(event.clientX - drag.at[0], event.clientY - drag.at[1]) < 4) return;
-    const to = share(event);
-    const [dx, dy] = [to.x - drag.from.x, to.y - drag.from.y];
-    if (drag.mode === 'draw') drag.square = squareFromPoints(drag.from, to, sheet.recording);
-    else if (drag.mode === 'move') drag.square = move(drag.base, dx, dy);
-    else drag.square = resize(drag.base, drag.mode, dx, dy, sheet.recording, drag.shape);
-    draw();
-    wanted ||= requestAnimationFrame(sendShape);
+    drag.to = share(event);
+    follow(event.shiftKey);
   });
 
   const finish = () => {
@@ -139,6 +148,12 @@ export function createSquareLayer({ send, time }) {
   element.addEventListener('pointerup', finish);
   element.addEventListener('pointercancel', finish);
 
+  // Shift pressed or let go in the middle of a drag counts without moving the pointer.
+  for (const type of ['keydown', 'keyup']) {
+    document.addEventListener(type, (event) => {
+      if (event.key === 'Shift' && drag?.square) follow(type === 'keydown');
+    });
+  }
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     if (drag?.mode === 'draw') drag = null;

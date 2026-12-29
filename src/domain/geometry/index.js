@@ -124,6 +124,11 @@ function resizeLocked(square, handle, dx, dy, shape, picture) {
   return { x: Math.max(x / W, 0), y: Math.max(y / H, 0), width: Math.min(next / W, 1), height: Math.min(next / ratio / H, 1) };
 }
 
+// The proportions a square has now, as a shape to resize it with.
+export function proportionsOf(square, picture) {
+  return { width: square.width * picture.width, height: square.height * picture.height };
+}
+
 // With a shape, the square keeps its proportions.
 export function resize(square, handle, dx, dy, picture, shape = null) {
   if (!HANDLES.includes(handle)) throw new RangeError('geometry.handle');

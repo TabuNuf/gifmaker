@@ -59,7 +59,7 @@ It has its own test, which feeds it a forbidden import and expects a failure.
 
 | Module | Job | Public surface | Given by the root |
 |---|---|---|---|
-| `geometry` | Rectangles as shares of the picture: move, resize, lock proportions, set a ratio or a size in pixels, the ready-made shapes, convert to even pixel sizes | Pure functions, `shapes` | |
+| `geometry` | Rectangles as shares of the picture: move, resize, lock or keep proportions, set a ratio or a size in pixels, the ready-made shapes, convert to even pixel sizes | Pure functions, `shapes` | |
 | `recording` | A recording's facts: path, width, height, length, frame rate, whether it has sound | `Recording` | |
 | `destinations` | The table of sites and the check of a file or clip against a row | `destinations`, `checkAgainst` | |
 | `clips` | The clips of a project: add, rename, trim, move, delete, choose destinations, widths, qualities, the shape and the loop | `ClipList`, `playedSeconds` | |
