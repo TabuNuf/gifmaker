@@ -75,6 +75,10 @@ async function start() {
   ]));
   windows.openMain();
   app.on('activate', () => windows.openMain());
+  app.on('second-instance', () => {
+    windows.openMain();
+    app.focus({ steal: true });
+  });
   let saved = false;
   app.on('before-quit', (event) => {
     // An encode would otherwise go on after the window is gone.
@@ -94,5 +98,7 @@ async function start() {
   });
 }
 
-app.whenReady().then(start);
+// Two at once would save over each other's projects. The second shows the first and leaves.
+if (app.requestSingleInstanceLock()) app.whenReady().then(start);
+else app.quit();
 app.on('window-all-closed', () => app.quit());

@@ -7,6 +7,7 @@
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
+    "app": "node scripts/app.js",
     "gallery": "electron scripts/gallery.js",
     "check": "node scripts/check.js",
     "test": "node --test \"test/*.test.js\"",
