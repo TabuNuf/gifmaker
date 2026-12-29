@@ -1,5 +1,5 @@
 // One clip's row on the timeline: its name and length, its bar and any warning. Updated in place.
-import { menu, statusChip, textField } from '../components/index.js';
+import { iconButton, menu, statusChip, textField } from '../components/index.js';
 import { words } from '../words.js';
 import { placeBar } from './timeView.js';
 import { formatLength } from './timeScale.js';
@@ -16,6 +16,8 @@ export function createRow(id, { send }) {
   element.className = 'timeline-row';
   element.dataset.clip = id;
   const lead = make('div', 'row-lead', element);
+  // Named for the clip once the first update says which.
+  const play = lead.appendChild(iconButton({ icon: 'play', label: words.main.play, onClick: () => send({ type: 'openPreview', id }) }));
   const name = make('button', 'clip-name', lead);
   name.type = 'button';
   const length = make('span', 'clip-length', lead);
@@ -44,7 +46,7 @@ export function createRow(id, { send }) {
       },
     });
     name.hidden = true;
-    lead.prepend(field);
+    name.before(field);
     field.focus();
     field.select();
   }
@@ -86,6 +88,9 @@ export function createRow(id, { send }) {
       element.classList.toggle('selected', selected);
       name.setAttribute('aria-current', String(selected));
       name.textContent = clip.name;
+      const label = words.timeline.play(clip.name);
+      // Only on a new name: a drag updates the row many times a second.
+      if (play.title !== label) play.show('play', label);
       name.title = clip.name;
       text.textContent = clip.name;
       length.textContent = formatLength(times.end - times.start);

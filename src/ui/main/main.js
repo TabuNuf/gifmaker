@@ -12,7 +12,11 @@ import { createTimeline } from './timeline.js';
 import { createTransport } from './transport.js';
 import { createVideo } from './video.js';
 
-const send = (intent, file) => window.gifmaker.send(intent, file);
+function send(intent, file) {
+  // The preview takes over the watching, so this one stops.
+  if (intent.type === 'openPreview') video.pause();
+  window.gifmaker.send(intent, file);
+}
 let sheet = null;
 
 const layout = createLayout({ onOpen: () => send({ type: 'chooseRecording' }) });

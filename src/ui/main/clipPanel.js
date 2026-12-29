@@ -1,5 +1,5 @@
 // The selected clip: its name, times, export tick, loop and where it goes.
-import { textField, tickBox } from '../components/index.js';
+import { button, textField, tickBox } from '../components/index.js';
 import { words } from '../words.js';
 import { createDestinationRow } from './destinationRow.js';
 import { createLoopControl } from './loopControl.js';
@@ -25,11 +25,14 @@ export function createClipPanel({ send }) {
     else field.value = clip?.name ?? '';
   };
   const field = textField({ label: words.square.name, onCommit: rename, onCancel: () => { field.value = clip?.name ?? ''; } });
+  const nameLine = document.createElement('div');
+  nameLine.className = 'name-line';
+  nameLine.append(field, button({ label: words.panel.play, onClick: () => send({ type: 'openPreview', id: clip.id }) }));
   const times = document.createElement('span');
   times.className = 'dim';
   const include = tickBox({ label: words.panel.include, onChange: (included) => send({ type: 'includeClip', id: clip.id, included }) });
   const loop = createLoopControl({ send, clipId: () => clip.id });
-  body.append(field, times, include, loop.element);
+  body.append(nameLine, times, include, loop.element);
   make('h2', '', body).textContent = words.panel.destinations;
   const list = make('ul', 'destinations', body);
   let rows = null;

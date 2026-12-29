@@ -20,6 +20,7 @@ export const words = Object.freeze({
   }),
   timeline: Object.freeze({
     heading: (count) => `Clips (${count})`,
+    play: (name) => `Play ${name}`,
     actions: 'Clip actions',
     rename: 'Rename',
     duplicate: 'Duplicate',
@@ -63,6 +64,7 @@ export const words = Object.freeze({
   formats: Object.freeze({ gif: 'GIF', mp4: 'MP4' }),
   panel: Object.freeze({
     none: 'Select a clip to choose where it goes.',
+    play: 'Play clip',
     include: 'Export this clip',
     destinations: 'Destinations',
     sound: 'Sound',
