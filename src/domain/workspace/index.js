@@ -141,6 +141,7 @@ export class Workspace {
       case 'includeClip': clips.include(id, intent.included); break;
       case 'setTarget': this.#setTarget(intent); break;
       case 'setSound': this.#setSound(intent); break;
+      case 'setWidth': clips.setWidth(id, intent.destination, intent.width); break;
       default: throw refuse('intent.unknown');
     }
   }

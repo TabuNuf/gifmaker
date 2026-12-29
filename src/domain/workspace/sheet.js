@@ -8,7 +8,7 @@ const fileName = (path) => path.slice(path.lastIndexOf('/') + 1);
 // A GIF is judged at the ladder's last step: what breaks there breaks at every step.
 function problems(clip, target, recording) {
   const crop = toPixels(clip.square, recording);
-  const size = outputSize(target.destination, target.format, crop);
+  const size = outputSize(target.destination, target.format, crop, target.width);
   const last = ladder.at(-1);
   const share = target.format === 'gif' ? last.widthPercent / 100 : 1;
   const framesPerSecond = target.format === 'gif' ? last.framesPerSecond : recording.framesPerSecond;
@@ -21,11 +21,14 @@ function problems(clip, target, recording) {
 }
 
 function clipSheet(clip, recording) {
-  const { width } = toPixels(clip.square, recording);
+  const crop = toPixels(clip.square, recording);
+  const { width } = crop;
   return {
     ...clip,
     targets: clip.targets.map((target) => ({
       ...target,
+      size: outputSize(target.destination, target.format, crop, target.width),
+      fullWidth: outputSize(target.destination, target.format, crop).width,
       problems: problems(clip, target, recording),
       narrower: width < findDestination(target.destination).width ? width : null,
     })),

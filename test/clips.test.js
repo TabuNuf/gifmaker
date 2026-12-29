@@ -67,9 +67,9 @@ test('targets take formats and sound ticks from the row', () => {
     { destination: 'x', format: 'mp4', sound: false },
   ]);
   assert.deepEqual(targets, [
-    { destination: 'x', format: 'gif', sound: false },
-    { destination: 'x', format: 'mp4', sound: false },
-    { destination: 'mastodon', format: 'mp4', sound: false },
+    { destination: 'x', format: 'gif', sound: false, width: null },
+    { destination: 'x', format: 'mp4', sound: false, width: null },
+    { destination: 'mastodon', format: 'mp4', sound: false, width: null },
   ]);
   assert.equal(list.setTargets(id, [{ destination: 'x', format: 'mp4' }]).targets[0].sound, true);
   assert.throws(() => list.setTargets(id, [{ destination: 'instagram', format: 'gif' }]), { key: 'clips.format' });
@@ -77,9 +77,27 @@ test('targets take formats and sound ticks from the row', () => {
   assert.equal(silent.setTargets(other, [{ destination: 'x', format: 'mp4', sound: true }]).targets[0].sound, false);
 });
 
+test('a width is even, at least 64, shared by a destination and dropped at the full size', () => {
+  const [list, id] = listWithOne();
+  const widths = () => list.clips()[0].targets.map(({ width }) => width);
+  list.setTargets(id, [{ destination: 'x', format: 'gif' }, { destination: 'anywhere', format: 'gif' }]);
+  const set = (width) => { list.setWidth(id, 'x', width); return widths()[0]; };
+  assert.deepEqual([set(523.4), set(525), set(10), set(960), set(2000), set(300), set(null)], [524, 526, 64, null, null, 300, null]);
+  set(524);
+  assert.deepEqual(widths(), [524, null]);
+  list.setTargets(id, [...list.clips()[0].targets, { destination: 'x', format: 'mp4' }]);
+  assert.deepEqual(widths(), [524, 524, null]);
+  list.setWidth(id, 'x', 300);
+  assert.deepEqual(widths(), [300, 300, null]);
+  const second = list.duplicate(id);
+  list.setWidth(second.id, 'x', 100);
+  assert.deepEqual(widths(), [300, 300, null]);
+  assert.throws(() => list.setWidth(id, 'x', NaN), { key: 'clips.width' });
+});
+
 test('unknown ids are refused and callers cannot change the list', () => {
   const [list, id] = listWithOne();
-  for (const command of ['rename', 'move', 'trim', 'reshape', 'duplicate', 'remove', 'setTargets', 'include']) {
+  for (const command of ['rename', 'move', 'trim', 'reshape', 'duplicate', 'remove', 'setTargets', 'setWidth', 'include']) {
     assert.throws(() => list[command]('nothing', 1, 2), { name: 'RangeError', key: 'clips.unknown' }, command);
   }
   const clip = list.clips()[0];

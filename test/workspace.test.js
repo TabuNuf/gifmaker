@@ -54,6 +54,18 @@ test('warnings come with the target they belong to', async () => {
     [[['tooLong'], 960 ], [['tooManyFrames'], 960], [[], null]]);
 });
 
+test('a destination takes its own width, and keeps it through other ticks', async () => {
+  const { workspace, jobs, sheet } = setUp();
+  const target = { type: 'setTarget', id: 'clip-1', destination: 'x', on: true };
+  await act(workspace, { type: 'open', path: '/a.mp4' }, { type: 'addClip', name: 'A', square, start: 0 },
+    { ...target, format: 'gif' }, { type: 'setWidth', id: 'clip-1', destination: 'x', width: 524 },
+    { ...target, format: 'mp4' }, { type: 'setSound', id: 'clip-1', destination: 'x', format: 'mp4', sound: false });
+  assert.deepEqual(sheet().clips[0].targets.map(({ width, size, fullWidth }) => [width, size.width, fullWidth]),
+    [[524, 524, 960], [524, 524, 960]]);
+  await act(workspace, { type: 'startExport' });
+  assert.deepEqual([...new Set(jobs.map((job) => `${job.format} ${job.size.width}`))], ['gif 524', 'mp4 524']);
+});
+
 test('edits during an export do not reach it, and another recording is refused', async () => {
   let release;
   const { workspace, placed, sheet } = setUp({ encode: () => new Promise((done) => { release = () => done({ file: '/c', bytes: 1 }); }) });

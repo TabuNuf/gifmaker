@@ -15,12 +15,14 @@ export function findDestination(destination) {
 // Rounds down so no limit is passed; the small addition absorbs floating point error.
 const evenDown = (value) => Math.max(2 * Math.floor(value / 2 + 1e-9), 2);
 
-export function outputSize(destination, format, crop) {
+// `width` is one chosen for the file: it lowers the row's own and never raises it.
+export function outputSize(destination, format, crop, width = null) {
   const row = findDestination(destination);
   const { maxHeight = Infinity, maxFramePixels = Infinity } = format === 'mp4' ? { maxHeight: MP4_MAX_HEIGHT } : row.gif ?? {};
   const scale = Math.min(
     1,
     row.width / crop.width,
+    (width ?? Infinity) / crop.width,
     maxHeight / crop.height,
     Math.sqrt(maxFramePixels / (crop.width * crop.height)),
   );

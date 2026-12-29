@@ -25,6 +25,7 @@ const INTENTS = {
   includeClip: { id, included: flag },
   setTarget: { ...target, on: flag },
   setSound: { ...target, sound: flag },
+  setWidth: { id, destination: text, width: (value) => value === null || number(value) },
   startExport: {},
   cancelExport: {},
 };

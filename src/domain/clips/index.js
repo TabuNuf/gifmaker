@@ -1,9 +1,10 @@
 // The clips of one recording. Commands that would break a rule are clamped, and callers only get copies.
-import { keepInside } from '../geometry/index.js';
-import { destinations, findDestination } from '../destinations/index.js';
+import { keepInside, toPixels } from '../geometry/index.js';
+import { destinations, findDestination, outputSize } from '../destinations/index.js';
 
 export const NEW_SECONDS = 5;
 export const MIN_SECONDS = 0.5;
+export const MIN_WIDTH = 64;
 
 const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
 const fail = (key) => Object.assign(new RangeError(key), { key });
@@ -86,13 +87,28 @@ export class ClipList {
   // One target per destination and format, kept in the table's order. A missing sound tick takes the row's.
   setTargets(id, targets) {
     return this.#change(id, () => {
+      // One width per destination: a format ticked later takes the other's.
+      const widthOf = (row) => targets.find((each) => each.destination === row.id && each.width != null)?.width ?? null;
       const chosen = new Map(targets.map(({ destination, format, sound }) => {
         const row = findDestination(destination);
         if (!row.formats.includes(format)) throw fail('clips.format');
         const tick = format === 'mp4' && this.#recording.hasSound && (sound ?? row.soundStartsOn);
-        return [`${row.id} ${format}`, { destination: row.id, format, sound: Boolean(tick) }];
+        return [`${row.id} ${format}`, { destination: row.id, format, sound: Boolean(tick), width: widthOf(row) }];
       }));
       return { targets: [...chosen.values()].sort((a, b) => rank(a) - rank(b)) };
+    });
+  }
+
+  // Both formats of the destination get it. Null, or the full width and more, means the full size.
+  setWidth(id, destination, width) {
+    return this.#change(id, (clip) => {
+      if (width !== null && !Number.isFinite(width)) throw fail('clips.width');
+      const theirs = clip.targets.filter((target) => target.destination === destination);
+      const crop = toPixels(clip.square, this.#recording);
+      const full = Math.max(0, ...theirs.map(({ format }) => outputSize(destination, format, crop).width));
+      const even = width === null ? null : Math.max(2 * Math.round(width / 2), MIN_WIDTH);
+      const next = even === null || even >= full ? null : even;
+      return { targets: clip.targets.map((target) => (target.destination === destination ? { ...target, width: next } : target)) };
     });
   }
 

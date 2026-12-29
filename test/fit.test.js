@@ -56,6 +56,18 @@ test('a GIF job carries the crop, times and size', async () => {
   });
 });
 
+test('a chosen width is the full size of every step', async () => {
+  const { jobs, search } = fake(() => 1);
+  await search.run({ recording, clip, target: { ...gif, width: 524 } });
+  assert.equal(jobs[0].size.width, 524);
+  const narrow = fake(() => 20_000_000);
+  await narrow.search.run({ recording, clip, target: { ...gif, width: 524 } });
+  assert.equal(narrow.jobs.at(-1).size.width, 262);
+  const video = fake(() => GOAL);
+  await video.search.run({ recording, clip, target: { ...mp4, width: 524 } });
+  assert.equal(video.jobs[0].size.width, 524);
+});
+
 test('no fitting GIF step gives the smallest size reached', async () => {
   const { jobs, search } = fake((job) => 20_000_000 - stepOf(job));
   const result = await search.run({ recording, clip, target: gif });

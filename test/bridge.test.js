@@ -40,6 +40,13 @@ test('unknown intents and wrong values are refused', async () => {
   assert.deepEqual(seen.applied, []);
 });
 
+test('a width is a number or null', async () => {
+  const { bridge } = setUp();
+  const intent = { type: 'setWidth', id: 'a', destination: 'x' };
+  for (const width of [524, null]) assert.equal(await bridge.receive({ ...intent, width }), true);
+  for (const width of ['524', NaN, undefined]) assert.equal(await bridge.receive({ ...intent, width }), false);
+});
+
 test('choosing a file opens it, and choosing none does nothing', async () => {
   const some = setUp({ chosen: '/a.mp4' });
   await some.bridge.receive({ type: 'chooseRecording' });

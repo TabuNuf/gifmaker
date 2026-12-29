@@ -44,6 +44,15 @@ test('the output size is even, inside every limit and never larger than the crop
   assert.deepEqual(outputSize('x', 'mp4', { width: 301, height: 201 }), { width: 300, height: 200 });
 });
 
+test('a chosen width lowers the row\'s and never enlarges or passes another limit', () => {
+  const hd = { width: 1920, height: 1080 };
+  assert.deepEqual(outputSize('x', 'gif', { width: 1048, height: 264 }, 524), { width: 524, height: 132 });
+  assert.deepEqual(outputSize('x', 'gif', hd, 4000), { width: 1280, height: 720 });
+  assert.deepEqual(outputSize('x', 'gif', { width: 300, height: 200 }, 600), { width: 300, height: 200 });
+  assert.deepEqual(outputSize('mastodon', 'gif', { width: 1000, height: 1000 }, 980), { width: 960, height: 960 });
+  assert.deepEqual(outputSize('instagram', 'mp4', { width: 1080, height: 2400 }, 1000), { width: 864, height: 1920 });
+});
+
 test('X refuses too many frames or pixels in a GIF only', () => {
   const clip = { seconds: 14, width: 800, height: 600, framesPerSecond: 25 };
   assert.deepEqual(checkAgainst('x', 'gif', clip), []);

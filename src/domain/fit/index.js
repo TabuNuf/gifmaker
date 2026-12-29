@@ -39,7 +39,7 @@ export class FitSearch {
     const limit = row.bytes[target.format];
     const job = { recording, crop, start: clip.start, end: clip.end, format: target.format };
     const attempt = { job, row, limit, goal: limit * AIM, smallest: null, signal };
-    const size = outputSize(row, target.format, crop);
+    const size = outputSize(row, target.format, crop, target.width);
     const found = target.format === 'gif'
       ? await this.#searchLadder(attempt, size)
       : await this.#searchBitrate(attempt, size, Boolean(target.sound && recording.hasSound));
