@@ -2,7 +2,7 @@
 
 GifMaker is built from modules wired in one composition root. The general rules are in `Docs/Standard/Core/03-Design.md`; this file holds this project's instance of them.
 
-Built so far: EPIC-002. Not built yet: `squares`, `store`, the preview window, `sample` and the size estimate.
+Built so far: EPIC-002. EPIC-003 builds `projects`, `store` and the preview window's Live view. Not planned yet: `squares`, the preview's Result view, `sample` and the size estimate.
 
 ## The stack
 
@@ -36,13 +36,13 @@ flowchart LR
 
 | Tier | Folder | Modules | May reference | Never references |
 |---|---|---|---|---|
-| Domain | `src/domain/` | `geometry`, `recording`, `destinations`, `clips`, `squares`, `fit`, `export`, `workspace` | Lower domain modules only | Electron, `node:` built-ins, the interface, adapters |
+| Domain | `src/domain/` | `geometry`, `recording`, `destinations`, `clips`, `squares`, `fit`, `export`, `projects`, `workspace` | Lower domain modules only | Electron, `node:` built-ins, the interface, adapters |
 | Adapters | `src/adapters/` | `media`, `store`, `output` | The domain's public entries, `node:` built-ins | Electron, the interface, the shell, each other |
 | Shell | `src/shell/` | `bridge`, `windows`, `recordingProtocol`, `folders` | Electron, `node:` built-ins, the workspace's public entry | Adapters, the interface's internals |
-| Interface | `src/ui/` | `main`, `preview` (later), `components`, `gallery`, `styles`, `words.js` | Its own folder, browser APIs, the domain's `geometry` | Everything else in `src/`: it reaches the app only through the bridge the preload script gives it |
+| Interface | `src/ui/` | `main`, `preview`, `components`, `gallery`, `styles`, `words.js` | Its own folder, browser APIs, the domain's `geometry` | Everything else in `src/`: it reaches the app only through the bridge the preload script gives it |
 | Composition root | `src/main.js` | | Everything except `src/ui/` | |
 
-Domain order, low to high: geometry → recording → destinations → clips → squares → fit → export → workspace. A module may use any module before it.
+Domain order, low to high: geometry → recording → destinations → clips → squares → fit → export → projects → workspace. A module may use any module before it.
 
 ## How the boundaries are enforced
 
@@ -62,16 +62,17 @@ It has its own test, which feeds it a forbidden import and expects a failure.
 | `geometry` | Rectangles as shares of the picture: move, resize, lock proportions, convert to even pixel sizes | Pure functions | |
 | `recording` | A recording's facts: path, width, height, length, frame rate, whether it has sound | `Recording` | |
 | `destinations` | The table of sites and the check of a file or clip against a row | `destinations`, `checkAgainst` | |
-| `clips` | The clips of a project: add, rename, trim, move, delete, choose destinations and quality | `ClipList` | |
+| `clips` | The clips of a project: add, rename, trim, move, delete, choose destinations, widths and the loop | `ClipList`, `playedSeconds` | |
 | `squares` | Games and their saved squares | `SquareLibrary` | |
 | `fit` | The quality ladder, the search over it, and the size estimate from samples | `FitSearch`, `estimate` | An `Encoder` |
 | `export` | Which files to make, their names, and the queue that makes them | `ExportRun` | `FitSearch`, an `Output` |
-| `workspace` | The facade: every intent, the open project, the sheets, and events | `Workspace` | The `Encoder`, the `Output`, the names of missing tools. It makes the clip list, the fit search and each export run itself |
+| `projects` | The saved projects: make, list, rename, delete, and turn an open project into plain data and back | `ProjectLibrary` | A `Store` |
+| `workspace` | The facade: every intent, the open project, the sheets, and events | `Workspace` | The `Encoder`, the `Output`, the `ProjectLibrary`, the names of missing tools. It makes the clip list, the fit search and each export run itself |
 | `media` | Reads a recording's facts, makes GIF and MP4 files, runs and stops the tools | `MediaTools` | Tool paths, the cache folder, a function that starts a process |
-| `store` | Projects and games as JSON files | `JsonStore` | The data folder |
+| `store` | Projects as JSON files, one each, written whole or not at all. Games come with saved squares | `JsonStore` | The data folder |
 | `output` | Puts a finished file in Downloads under a free name | `DownloadsOutput` | The Downloads folder |
 | `bridge` | Checks each message from a window and passes it to the workspace; sends sheets back | `Bridge` | `Workspace`, `windows` |
-| `windows` | Opens the main window and keeps its page in place. The preview window, and remembering sizes, come with later epics | `Windows` | |
+| `windows` | Opens the main and preview windows and keeps their pages in place. Remembering sizes comes with a later epic | `Windows` | |
 | `folders` | Picks the data, cache and Downloads folders, moved by `GIFMAKER_HOME` | `chooseFolders` | |
 | `recordingProtocol` | Serves the open recording to the pages, in ranges so seeking works. Results come with the preview window | `RecordingProtocol` | A function from an id to the open recording's path |
 
@@ -79,7 +80,7 @@ The domain reaches the outside through three interfaces. Each is defined in the 
 
 - `Encoder`, in `fit`: `probe(path)`, `encode(job, signal)`, `sample(job, signal)`
 - `Output`, in `export`: `place(file, folder, name)`
-- `Store`, in `workspace`: `loadProject`, `saveProject`, `loadGames`, `saveGames`
+- `Store`, in `projects`: `listProjects`, `loadProject`, `saveProject`, `removeProject`; games come with saved squares
 
 ## Class diagram
 
@@ -92,6 +93,7 @@ classDiagram
     +cancelExport()
     +onChange(listener)
     +mainSheet()
+    +previewSheet()
     +recordingPath(id)
   }
   class Recording {
@@ -113,6 +115,9 @@ classDiagram
     +remove(id)
     +setTargets(id, targets)
     +include(id, included)
+    +setWidth(id, destination, width)
+    +setLoop(id, loop)
+    +restore(clips)
   }
   class Clip {
     +id
@@ -121,11 +126,21 @@ classDiagram
     +start
     +end
     +targets
+    +loop
     +included
   }
   class SquareLibrary {
     +save(game, name, square)
     +forGame(game)
+  }
+  class ProjectLibrary {
+    +list()
+    +create(recording)
+    +latestFor(path)
+    +open(id)
+    +save(project)
+    +rename(id, name)
+    +remove(id)
   }
   class FitSearch {
     +run(recording, clip, target, signal)
@@ -143,10 +158,10 @@ classDiagram
   }
   class Store {
     <<interface>>
+    +listProjects()
     +loadProject(id)
     +saveProject(project)
-    +loadGames()
-    +saveGames(games)
+    +removeProject(id)
   }
   class Output {
     <<interface>>
@@ -156,7 +171,8 @@ classDiagram
   Workspace --> ClipList
   Workspace --> SquareLibrary
   Workspace --> ExportRun
-  Workspace --> Store
+  Workspace --> ProjectLibrary
+  ProjectLibrary --> Store
   Workspace --> Encoder
   ClipList *-- Clip
   ExportRun --> FitSearch

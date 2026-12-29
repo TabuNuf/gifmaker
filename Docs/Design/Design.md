@@ -39,7 +39,8 @@ One user, Tabu, on this Mac. The job is to go from a recording to a set of post-
 | Clip | A name, a square, a start and an end, and one or more destinations |
 | Saved square | A named square kept for a game and reused on its other recordings |
 | Destination | A place a file goes, with its shape, width, formats and size limit |
-| Project | One recording, its game and its clips, saved by the app |
+| Project | A name, one recording, its game and its clips, saved by the app. A recording can have several projects |
+| Loop | How a clip repeats: how many times it plays, and whether it goes forward only or back and forth |
 
 ## Platforms and screens
 
@@ -54,9 +55,18 @@ The main window is checked at 1000×650, 1280×800, 1920×1080 and 2560×1440. W
 
 - Drop an MP4 on the window, or choose one with Open. Any other file is refused with a line that says why.
 - The app asks which game the recording belongs to: pick one from the list or type a new name. The last game used is preselected.
-- Opening a recording that already has a project brings its clips back.
+- Opening a recording that already has projects opens the one changed last. *(assumed)*
 - If a recording has moved since last time, the app asks where it is and keeps the clips.
 - The recording is only ever read, never written, moved or deleted. *(assumed)*
+
+## Projects
+
+- Every project is saved by itself as it changes. There is no Save button.
+- The Projects page lists them all, the one changed last first: name, recording, number of clips, and when it was changed. The app starts on it, and Projects in the top bar goes back to it.
+- Opening one brings back its clips with their squares, times, destinations, widths and loops, and the list of its last export, so everything can be changed and exported again.
+- **New project from this recording** starts an empty project on the same recording, so one recording serves several jobs.
+- A project starts with the recording's name, with a number after it when that is taken. It can be renamed and deleted. Deleting asks first.
+- While an export runs, the open project stays open.
 
 ## Finding the moment
 
@@ -74,15 +84,31 @@ The main window is checked at 1000×650, 1280×800, 1920×1080 and 2560×1440. W
 
 ## Timeline
 
-- The timeline runs the length of the recording, with one named bar per clip, each on its own row. Clips may overlap in time.
+- The timeline has one named bar per clip, each on its own row, under a heading that counts the clips. Clips may overlap in time.
+- **Zoom.** It starts by showing the whole recording and zooms in until 2 seconds fill it *(starting value)*. Pinch, or Cmd with the wheel, zooms around the pointer; the plus and minus buttons zoom around the playhead. Whole shows the full recording, and Clip fits the selected clip with room on both sides.
+- Scrolling sideways moves along a zoomed timeline. The slider under the video always covers the whole recording.
+- While the video plays or is stepped, the timeline follows the playhead. It stays still while something is dragged.
+- When a new clip's bar would be under 60 pixels wide, the timeline zooms to that clip. *(starting value)*
 - Drag a bar to move the clip, or drag its ends to change when it starts and stops. The length shows in seconds.
 - The shortest clip is 0.5 seconds. A destination's longest length is a warning on the bar, not a block.
-- Clicking a bar selects the clip, shows its square on the video and opens it in the preview window.
+- Clicking a bar selects the clip and shows its square on the video. The play button on its row opens it in the preview window.
 - A clip can be renamed, duplicated and deleted.
+
+## Loop
+
+Each clip has its own loop, set in the clip panel:
+
+- **Plays:** forever (the default), once, or 2, 3 or 5 times. *(the counts are assumed)*
+- **Direction:** forward (the default), or back and forth, where the clip plays to its end and then backwards to its start.
+- A GIF carries both. An MP4 carries back and forth, but no count: the site or player decides whether it repeats, and the panel says so.
+- Back and forth doubles the playing time, and every limit is checked against the doubled time.
+- Back and forth takes clips up to 15 seconds, since the whole clip is held in memory to turn it around. A longer one gets a warning and its files are not made. *(starting value)*
+- A back and forth MP4 has no sound, since the sound would run backwards. *(assumed)*
 
 ## Preview window
 
-- A second window that loops the selected clip, showing only its square.
+- A second window that plays the selected clip as its loop says, showing only its square. The play button on the clip's row, or in the clip panel, opens it. It follows the selection while it is open.
+- Play again starts a clip that has played its last time.
 - It has two views:
   - **Live** (the default): the recording cropped, updated as the square or the times change. It shows framing and timing, not compression.
   - **Result**: the real encoded file for one chosen destination, with its exact size. This is what will be exported.
@@ -120,6 +146,8 @@ Checked on 2026-12-29. Sites change these, so they are rows in one table with th
 ## Size and quality
 
 Two controls per clip and destination: **width**, starting at the destination's, and **quality**, starting at Automatic.
+
+**Width.** One width per destination, used by its GIF and its MP4. It is typed in pixels or set to 75%, 50% or 25% of the full size, and Full goes back. The height follows the square. The panel shows the size the file gets, such as 524×132. The least is 64 pixels, and more than the destination's width or the square's is brought down to it. Automatic quality may still go under the chosen width to fit the limit.
 
 **The estimate.** Each clip shows its expected size beside the limit ("about 3.2 of 5 MB"). It comes from encoding a few short samples of the clip in the background and scaling up, because size depends far more on motion and detail than on resolution. It updates about half a second after a change. Target: within 20% of the real file. Once a result exists, its exact size replaces the estimate.
 
@@ -181,4 +209,5 @@ Changes save by themselves. Deleting a project never touches the recording or ex
 - 2026-12-29: first version, from the interview with Tabu.
 - 2026-12-29: Bluesky, Mastodon, Instagram and Facebook added as destinations, with MP4 first where the network turns a GIF into video; the ready-made shapes named.
 - 2026-12-29, EPIC-002: MP4s keep the recording's sound, with a tick per file. Steam store clips can be GIF or MP4, with GIF preselected. Sound clips added to the later list.
+- 2026-12-29, EPIC-003: from Tabu's first recorded session: the timeline zooms; projects are listed on their own page, and a recording can have several; each clip has a loop; the width control is spelled out; the preview opens from a play button instead of every click on a bar.
 - 2026-12-29, EPIC-002: the ladder has 12 steps and no extra compression stage. Measured on two made-up clips, `gifsicle` after `gifski` lost more picture than `gifski`'s own quality setting for the same size, and without cutting colours it made the files larger.
