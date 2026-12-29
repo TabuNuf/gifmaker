@@ -112,6 +112,7 @@ Checked on 2026-12-29. Sites change these, so they are rows in one table with th
 - An MP4 keeps the recording's frame rate, up to 60. *(assumed)*
 - 1 MB counts as 1,000,000 bytes, the stricter reading.
 - The app aims for 95% of a limit. *(starting value)*
+- A file is scaled down until it is inside every size limit in the table: width, height and pixels per frame. An MP4 is also at most 1920 pixels high. *(assumed)*
 - A file is never made larger than its square in the recording. When the square has fewer pixels than the destination's width, the file keeps the square's width and the app says so.
 - The Steam store page shows a running total of its clips against the 15 MB, since Valve counts the whole page.
 
@@ -123,22 +124,25 @@ Two controls per clip and destination: **width**, starting at the destination's,
 
 **Automatic.** The app finds the best quality that fits. It has a fixed ladder of settings, best first, encodes the clip at one step, and moves up or down depending on whether the file fits. Halving the ladder each time takes at most 4 encodes.
 
-| Step | Frames per second | Encoder quality | Extra compression | Width |
-|---|---|---|---|---|
-| 1 | 25 | 95 | 0 | 100% |
-| 2 | 25 | 90 | 20 | 100% |
-| 3 | 25 | 85 | 40 | 100% |
-| 4 | 20 | 85 | 40 | 100% |
-| 5 | 20 | 80 | 60 | 100% |
-| 6 | 15 | 80 | 60 | 100% |
-| 7 | 15 | 75 | 80 | 100% |
-| 8 | 15 | 75 | 80 | 85% |
-| 9 | 15 | 75 | 80 | 70% |
+| Step | Frames per second | Encoder quality | Width |
+|---|---|---|---|
+| 1 | 25 | 95 | 100% |
+| 2 | 25 | 90 | 100% |
+| 3 | 25 | 80 | 100% |
+| 4 | 25 | 70 | 100% |
+| 5 | 20 | 70 | 100% |
+| 6 | 20 | 60 | 100% |
+| 7 | 15 | 60 | 100% |
+| 8 | 15 | 60 | 85% |
+| 9 | 15 | 60 | 70% |
+| 10 | 15 | 50 | 70% |
+| 11 | 15 | 40 | 70% |
+| 12 | 15 | 40 | 50% |
 
 All values are starting values, to be tuned on Tabu's own recordings. The order is the design: colour detail goes first, then smoothness, then sharpness.
 
 - **Every try starts again from the recording.** Compressing an already compressed GIF adds damage each time, so the passes repeat the whole encode with better settings and never stack on an earlier result.
-- **A GIF is made in three stages:** cut, crop and scale from the recording; build the GIF with colours chosen for each part of the clip; then remove what barely changes between frames.
+- **A GIF is made in two stages:** cut, crop and scale from the recording; then build the GIF with colours chosen for each part of the clip, leaving out what barely changes between frames.
 - **An MP4** is made at high quality first. If it is over the limit, it is made again in two passes: one measures the clip, the second spreads the allowed size over it. The first is judged by quality, the second by size, so a file is made at most 3 times. It counts as not fitting when the picture would get less than 500 kbit per second. *(starting value)*
 - **Sound.** An MP4 keeps the recording's sound, cut to the clip, and each file has a Sound tick. It starts on for X, Bluesky, Instagram, Facebook, Reddit and Anywhere, and off for the Steam store page and Mastodon, where a silent clip loops like a GIF. *(the starting ticks are assumed)* A GIF cannot hold sound, and a recording without sound has no tick.
 - **When the last step does not fit**, the app says so on the clip before export and offers what would help: a shorter clip, a smaller width, or MP4 where the site takes it. It never exports a file over the limit without saying so.
@@ -176,3 +180,4 @@ Changes save by themselves. Deleting a project never touches the recording or ex
 - 2026-12-29: first version, from the interview with Tabu.
 - 2026-12-29: Bluesky, Mastodon, Instagram and Facebook added as destinations, with MP4 first where the network turns a GIF into video; the ready-made shapes named.
 - 2026-12-29, EPIC-002: MP4s keep the recording's sound, with a tick per file. Steam store clips can be GIF or MP4, with GIF preselected. Sound clips added to the later list.
+- 2026-12-29, EPIC-002: the ladder has 12 steps and no extra compression stage. Measured on two made-up clips, `gifsicle` after `gifski` lost more picture than `gifski`'s own quality setting for the same size, and without cutting colours it made the files larger.

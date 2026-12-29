@@ -1,6 +1,6 @@
 # GifMaker
 
-Mac app that turns one gameplay recording into GIFs and MP4s fitted to the sites they go to. Electron and plain JavaScript, with `ffmpeg`, `gifski` and `gifsicle`. For Tabu only, on one Mac.
+Mac app that turns one gameplay recording into GIFs and MP4s fitted to the sites they go to. Electron and plain JavaScript, with `ffmpeg` and `gifski`. For Tabu only, on one Mac.
 
 ## Read before any work
 

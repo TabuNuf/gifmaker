@@ -7,7 +7,7 @@ Nothing here is built yet. This is the plan the first epic starts from.
 ## The stack
 
 - Electron and plain JavaScript (ES modules), with no interface framework and no build step. Electron is the only npm package.
-- Three command-line tools do the video work, installed with Homebrew: `ffmpeg` (with `ffprobe`) cuts, crops, scales and makes MP4; `gifski` builds the GIF; `gifsicle` compresses it further.
+- Two command-line tools do the video work, installed with Homebrew: `ffmpeg` (with `ffprobe`) cuts, crops, scales and makes MP4; `gifski` builds the GIF.
 - The app looks for the tools at start. When one is missing it names it and shows the install command.
 
 ## Processes
@@ -28,7 +28,7 @@ flowchart LR
   Bridge --> Main
   Bridge --> Preview
   Workspace -- through ports --> Adapters
-  Adapters --> Tools[ffmpeg, gifski, gifsicle]
+  Adapters --> Tools[ffmpeg, gifski]
   Adapters --> Disk[(Data, cache, Downloads)]
 ```
 
@@ -38,8 +38,8 @@ flowchart LR
 |---|---|---|---|---|
 | Domain | `src/domain/` | `geometry`, `recording`, `destinations`, `clips`, `squares`, `fit`, `export`, `workspace` | Lower domain modules only | Electron, `node:` built-ins, the interface, adapters |
 | Adapters | `src/adapters/` | `media`, `store`, `output` | The domain's public entries, `node:` built-ins | Electron, the interface, the shell, each other |
-| Shell | `src/shell/` | `bridge`, `windows`, `recordingProtocol` | Electron, `node:` built-ins, the workspace's public entry | Adapters, the interface's internals |
-| Interface | `src/ui/` | `main`, `preview`, `components`, `styles` | Its own folder, browser APIs | Everything else in `src/`: it knows only the bridge the preload script gives it |
+| Shell | `src/shell/` | `bridge`, `windows`, `recordingProtocol`, `folders` | Electron, `node:` built-ins, the workspace's public entry | Adapters, the interface's internals |
+| Interface | `src/ui/` | `main`, `preview`, `components`, `styles` | Its own folder, browser APIs, the domain's `geometry` | Everything else in `src/`: it reaches the app only through the bridge the preload script gives it |
 | Composition root | `src/main.js` | | Everything except `src/ui/` | |
 
 Domain order, low to high: geometry → recording → destinations → clips → squares → fit → export → workspace. A module may use any module before it.
@@ -72,6 +72,7 @@ It has its own test, which feeds it a forbidden import and expects a failure.
 | `output` | Puts a finished file in Downloads under a free name | `DownloadsOutput` | The Downloads folder |
 | `bridge` | Checks each message from a window and passes it to the workspace; sends sheets back | `Bridge` | `Workspace`, `windows` |
 | `windows` | Opens the main and preview windows, remembers their size and place | `Windows` | |
+| `folders` | Picks the data, cache and Downloads folders, moved by `GIFMAKER_HOME` | `chooseFolders` | |
 | `recordingProtocol` | Serves the open recording and results to the pages, in ranges so seeking works | `RecordingProtocol` | A function that returns the allowed files |
 
 The domain reaches the outside through three interfaces. Each is defined in the lowest module that uses it, and tests pass fakes for them:
@@ -162,7 +163,7 @@ classDiagram
 
 1. `ExportRun` takes one clip and destination and asks `FitSearch` for a file.
 2. `FitSearch` picks the middle step of the ladder and asks the `Encoder` for a file at it.
-3. For a GIF, `media` runs `ffmpeg` (cut, crop, even frame rate, scale), then `gifski`, then `gifsicle`. For an MP4 it runs `ffmpeg` alone, with the clip's sound when its tick is on.
+3. For a GIF, `media` runs `ffmpeg` (cut, crop, even frame rate, scale), then `gifski`. For an MP4 it runs `ffmpeg` alone, with the clip's sound when its tick is on.
 4. `FitSearch` checks the size. For a GIF it moves up or down the ladder. For an MP4 it asks for one two-pass encode at the bitrate that fits, and one more slightly lower if that misses. It keeps the best file that fits, or reports that none did.
 5. `Output` places the file in Downloads.
 

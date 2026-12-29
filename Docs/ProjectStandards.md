@@ -11,8 +11,8 @@ Why: a standard changed from inside each project slides, because every project s
 
 - Plain JavaScript with ES modules, no interface framework and no build step. Electron is the only npm package; another needs Tabu's yes.
   Why: two windows and one user do not need a framework, and every package is one more thing to update.
-- `ffmpeg`, `gifski` and `gifsicle` come from Homebrew and are found at start. They are not copied into the app.
-  Why: GifMaker runs only on Tabu's Mac. `gifski` is AGPL and `gifsicle` GPL, so sharing the app with others means reading those licences first.
+- `ffmpeg` and `gifski` come from Homebrew and are found at start. They are not copied into the app.
+  Why: GifMaker runs only on Tabu's Mac. `gifski` is AGPL, so sharing the app with others means reading its licence first.
 
 ## Boundaries
 
@@ -62,4 +62,5 @@ Why: a standard changed from inside each project slides, because every project s
 ## Changelog
 
 - 2026-12-29: file created.
+- 2026-12-29: `gifsicle` dropped, since it lost more picture than `gifski`'s own quality setting for the same size.
 - 2026-12-29: stack, boundaries, tests, encoding, screens and release, from the interview and the first architecture.

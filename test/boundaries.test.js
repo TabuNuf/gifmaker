@@ -27,7 +27,7 @@ test('a tier may not import a forbidden tier', () => {
   refused('src/shell/bridge/index.js', "import { a } from '../../adapters/store/index.js';");
   refused('src/shell/bridge/index.js', "import { a } from '../../domain/clips/index.js';");
   refused('src/shell/bridge/index.js', "import { a } from '../windows/index.js';");
-  refused('src/ui/main/app.js', "import { a } from '../../domain/geometry/index.js';");
+  refused('src/ui/main/app.js', "import { a } from '../../domain/clips/index.js';");
   refused('src/main.js', "import './ui/main/index.js';");
   refused('src/domain/clips/index.js', "export * from '../../../test/support/x.js';");
   refused('src/loose.js', 'const a = 1;');
@@ -82,6 +82,7 @@ test('what the rules allow passes', () => {
   allowed('src/shell/bridge/index.js', "import { a } from '../../domain/workspace/index.js';");
   allowed('src/shell/preload.cjs', "const { contextBridge } = require('electron');");
   allowed('src/ui/main/app.js', "import { a } from '../components/index.js';");
+  allowed('src/ui/main/app.js', "import { a } from '../../domain/geometry/index.js';");
   allowed('src/main.js', "import { app } from 'electron';\nimport { a } from './adapters/store/index.js';");
 });
 

@@ -8,7 +8,8 @@ const TIERS = {
   domain: { may: ['domain'], node: false, electron: false },
   adapters: { may: ['domain'], node: true, electron: false },
   shell: { may: ['domain'], only: { domain: ['workspace'] }, node: true, electron: true },
-  ui: { may: ['ui'], node: false, electron: false },
+  // A dragged square is drawn at once, so the page shares the pure geometry.
+  ui: { may: ['ui', 'domain'], only: { domain: ['geometry'] }, node: false, electron: false },
 };
 // The composition root is above every tier.
 const ROOT = { may: ['domain', 'adapters', 'shell'], node: true, electron: true };
