@@ -63,6 +63,11 @@ export const words = Object.freeze({
     width: (width, limit) => `${width} px wide, ${limit}`,
     upTo: (size) => `up to ${size}`,
     formatUpTo: (format, size) => `${format} up to ${size}`,
+    widthField: 'Width in pixels',
+    pixels: 'px',
+    size: (width, height) => `${width}×${height} px`,
+    share: (percent) => `${percent}%`,
+    full: 'Full',
     narrower: (width) => `The square is ${width} px wide, so the file stays that narrow.`,
   }),
   exports: Object.freeze({

@@ -2,6 +2,7 @@
 import { tickBox } from '../components/index.js';
 import { words } from '../words.js';
 import { formatSize } from './exportList.js';
+import { createWidthControl } from './widthControl.js';
 
 const make = (tag, className, parent) => {
   const element = parent.appendChild(document.createElement(tag));
@@ -35,6 +36,8 @@ export function createDestinationRow(destination, { send, clipId }) {
     onChange: (on) => send({ type: 'setSound', id: clipId(), destination: destination.id, format: 'mp4', sound: on }),
   });
   ticks.append(sound);
+  const width = createWidthControl(destination.id, { send });
+  element.append(width.element);
   const notes = make('div', 'destination-notes', element);
 
   return {
@@ -45,6 +48,7 @@ export function createDestinationRow(destination, { send, clipId }) {
       const mp4 = mine.find((target) => target.format === 'mp4');
       sound.hidden = !mp4 || !hasSound;
       sound.input.checked = Boolean(mp4?.sound);
+      width.update(clip, mine);
       const problems = [...new Set(mine.flatMap((target) => target.problems))]
         .map((key) => ['note-warning', words.problems[key]]);
       const narrow = mine.find((target) => target.narrower !== null);

@@ -197,6 +197,12 @@ body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 .destination { display: flex; flex-direction: column; padding: var(--space-2) 0; border-top: 1px solid var(--color-line); }
 .destination-name { font-weight: 600; }
 .destination-ticks { display: flex; gap: var(--space-4); }
+.width-control { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-1) 0; }
+.width-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.clip-body .width-line .text-field { width: 72px; min-height: 24px; }
+.width-shares { display: flex; gap: var(--space-1); }
+.width-shares .button { min-height: 24px; padding: 0 var(--space-2); font-size: var(--font-small); }
+.width-shares .button[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-selected); font-weight: 600; }
 .destination-notes { font-size: var(--font-small); }
 .destination-notes .note-warning { color: var(--color-warning); }
 .export-list { flex: none; max-height: 50%; overflow-y: auto; padding: var(--space-3); border-top: 1px solid var(--color-edge); }
