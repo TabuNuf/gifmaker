@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { chmod, mkdir, readdir, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readdir, stat, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
@@ -47,6 +47,49 @@ async function setUp(t, behave) {
 const writesLast = (tool, args) => writeFile(args[args.indexOf('--output') + 1], 'gif!').then(() => 0);
 const gifOnly = (tool, args) => (tool.endsWith('gifski') ? writesLast(tool, args) : 0);
 const mp4Only = async (tool, args) => { if (args.at(-1) !== '-') await writeFile(args.at(-1), 'mp4'); return 0; };
+
+test('a job in the background lowers its processes, a failure ignored, and is the same file', async (t) => {
+  const folder = await scratchFolder(t);
+  const path = join(folder, 'a.mp4');
+  await writeFile(path, 'video');
+  const fake = fakeProcesses(gifOnly);
+  const lowered = [];
+  let pid = 100;
+  const media = new MediaTools({
+    tools,
+    cacheFolder: folder,
+    startProcess: (...args) => Object.assign(fake.startProcess(...args), { pid: (pid += 1) }),
+    setPriority: (id, priority) => { lowered.push([id, priority]); throw new Error('not allowed'); },
+  });
+  const job = {
+    recording: { path }, crop: { x: 0, y: 0, width: 64, height: 64 }, start: 0, end: 1, format: 'gif',
+    size: { width: 64, height: 64 }, settings: { framesPerSecond: 25, quality: 90 }, sound: false,
+  };
+  const made = await media.encode({ ...job, background: true });
+  assert.deepEqual(lowered.map(([id]) => id), [101, 102]);
+  assert.ok(lowered.every(([, priority]) => priority > 0));
+  assert.deepEqual(await media.encode(job), made);
+  await media.encode({ ...job, end: 2 });
+  assert.equal(lowered.length, 2);
+});
+
+test('the oldest results above the limit go, a reused one counts as new and the newest stays', async (t) => {
+  const { folder, job, startProcess } = await setUp(t, gifOnly);
+  const media = new MediaTools({ tools, cacheFolder: folder, startProcess, cacheLimit: 10 });
+  const age = (file, seconds) => utimes(file, seconds, seconds);
+  const there = (made) => stat(made.file).then(() => true, () => false);
+  // Every file is 4 bytes, so two are inside the limit.
+  const first = await media.encode(job);
+  await age(first.file, 1000);
+  const second = await media.encode({ ...job, end: 2.1 });
+  await age(second.file, 2000);
+  await media.encode(job);
+  const third = await media.encode({ ...job, end: 2.2 });
+  assert.deepEqual(await Promise.all([first, second, third].map(there)), [true, false, true]);
+  const tiny = new MediaTools({ tools, cacheFolder: folder, startProcess, cacheLimit: 1 });
+  const last = await tiny.encode({ ...job, end: 2.3 });
+  assert.deepEqual(await Promise.all([first, third, last].map(there)), [false, false, true]);
+});
 
 test('a GIF goes from ffmpeg into gifski, as arguments and not through a shell', async (t) => {
   const { media, job, calls, left } = await setUp(t, gifOnly);

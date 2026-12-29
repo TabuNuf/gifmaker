@@ -7,14 +7,18 @@ export class Exporting {
   #output;
   #saving;
   #onChange;
+  #onStart;
+  #onEnd;
   #run = null;
 
-  // `onChange` hears of every step of a run, and of its end.
-  constructor({ encoder, output, saving, onChange }) {
+  // `onStart` and `onEnd` are told when a run starts and ends, `onChange` of every step and of its end.
+  constructor({ encoder, output, saving, onStart, onEnd, onChange }) {
     this.#encoder = encoder;
     this.#output = output;
     this.#saving = saving;
     this.#onChange = onChange;
+    this.#onStart = onStart;
+    this.#onEnd = onEnd;
   }
 
   get running() {
@@ -31,10 +35,12 @@ export class Exporting {
     });
     if (!run) return;
     this.#run = run;
+    this.#onStart();
     try {
       await run.start();
     } finally {
       this.#run = null;
+      this.#onEnd();
       this.#moved();
       await this.#saving.flush();
     }

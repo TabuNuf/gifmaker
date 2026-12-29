@@ -21,7 +21,7 @@ function row(id, formats, width, bytes, soundStartsOn, source, limits = {}) {
 
 export const destinations = freeze([
   row('steam-store', GIF_FIRST, 1170, { gif: 5 * MB, mp4: 5 * MB }, false,
-    `${STEAM_DOCS}/store/page/description`, { maxSeconds: 12 }),
+    `${STEAM_DOCS}/store/page/description`, { maxSeconds: 12, pageBytes: 15 * MB }),
   row('steam-event', ['gif'], 800, { gif: 5 * MB }, false, `${STEAM_DOCS}/marketing/event_tools`),
   row('itch-page', ['gif'], 960, { gif: 3 * MB }, false, 'Image guides and itch.io forum posts'),
   row('x', GIF_FIRST, 1280, { gif: 15 * MB, mp4: 50 * MB }, true, X_DOCS,

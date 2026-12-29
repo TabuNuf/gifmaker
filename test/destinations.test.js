@@ -33,6 +33,10 @@ test('every row has its numbers, formats and sound tick', () => {
   assert.throws(() => findDestination('nowhere'), { key: 'destinations.unknown' });
 });
 
+test('only the Steam store counts a whole page', () => {
+  assert.deepEqual(destinations.filter((row) => row.pageBytes).map((row) => [row.id, row.pageBytes]), [['steam-store', 15_000_000]]);
+});
+
 test('the output size is even, inside every limit and never larger than the crop', () => {
   const hd = { width: 1920, height: 1080 };
   assert.deepEqual(outputSize('steam-store', 'gif', hd), { width: 1170, height: 658 });

@@ -3,6 +3,7 @@ import { app, dialog, ipcMain, Menu, protocol, shell } from 'electron';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
+import { setPriority } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findTools, MediaTools } from './adapters/media/index.js';
@@ -45,7 +46,7 @@ async function chooseFile(windows) {
 }
 
 async function start() {
-  const media = new MediaTools({ tools: await findTools(process.env.PATH), cacheFolder: folders.cache, startProcess: spawn });
+  const media = new MediaTools({ tools: await findTools(process.env.PATH), cacheFolder: folders.cache, startProcess: spawn, setPriority });
   // Results of the last session are of no use without its clips.
   await media.clearCache();
   const output = new DownloadsOutput({ downloads: folders.downloads });
@@ -64,7 +65,10 @@ async function start() {
     chooseFile: () => chooseFile(windows),
     showFile: (path) => shell.showItemInFolder(path),
   });
-  const recordings = new RecordingProtocol({ fileFor: (id) => workspace.recordingPath(id) });
+  const recordings = new RecordingProtocol({
+    fileFor: (id) => workspace.recordingPath(id),
+    resultFor: (id) => workspace.resultFor(id),
+  });
 
   protocol.handle(SCHEME, (request) => recordings.answer(request));
   ipcMain.on('intent', (event, message) => {
@@ -82,6 +86,7 @@ async function start() {
   let saved = false;
   app.on('before-quit', (event) => {
     // An encode would otherwise go on after the window is gone.
+    workspace.stopBackground();
     workspace.cancelExport();
     if (saved) return;
     event.preventDefault();

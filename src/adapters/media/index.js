@@ -1,14 +1,15 @@
 // Adapter: reads recordings and makes GIF and MP4 files with ffmpeg and gifski.
 import { createHash, randomUUID } from 'node:crypto';
-import { access, constants, mkdir, readdir, rename, rm, stat } from 'node:fs/promises';
+import { access, constants, mkdir, readdir, rename, rm, stat, utimes } from 'node:fs/promises';
 import { delimiter, join } from 'node:path';
 import { gifCommands, mp4Steps } from './commands.js';
 import { factsFrom, probeArgs } from './probe.js';
-import { readOutput, runChain } from './processes.js';
+import { atLowPriority, readOutput, runChain } from './processes.js';
 
 export const TOOL_NAMES = Object.freeze(['ffmpeg', 'ffprobe', 'gifski']);
 // An app started from Finder does not get the shell's PATH, so Homebrew's folders are always looked in.
 const HOMEBREW = ['/opt/homebrew/bin', '/usr/local/bin'];
+const CACHE_LIMIT = 2_000_000_000;
 
 // { ffmpeg, ffprobe, gifski }, each a path or null when it is not installed.
 export async function findTools(searchPath = '', folders = HOMEBREW) {
@@ -27,11 +28,15 @@ export class MediaTools {
   #tools;
   #folder;
   #startProcess;
+  #setPriority;
+  #cacheLimit;
 
-  constructor({ tools, cacheFolder, startProcess }) {
+  constructor({ tools, cacheFolder, startProcess, setPriority, cacheLimit = CACHE_LIMIT }) {
     this.#tools = tools;
     this.#folder = join(cacheFolder, 'results');
     this.#startProcess = startProcess;
+    this.#setPriority = setPriority;
+    this.#cacheLimit = cacheLimit;
   }
 
   missingTools() {
@@ -59,7 +64,12 @@ export class MediaTools {
     signal?.throwIfAborted();
     const file = join(this.#folder, `${await this.#key(job)}.${job.format}`);
     const made = await stat(file).catch(() => null);
-    if (made) return { file, bytes: made.size };
+    if (made) {
+      // Used again, so it is the last to go when the folder is full.
+      const now = new Date();
+      await utimes(file, now, now).catch(() => {});
+      return { file, bytes: made.size };
+    }
     await mkdir(this.#folder, { recursive: true });
     const working = `working-${randomUUID()}`;
     const part = join(this.#folder, `${working}.${job.format}`);
@@ -67,6 +77,7 @@ export class MediaTools {
       await this.#make(job, part, join(this.#folder, working), signal);
       const { size } = await stat(part);
       await rename(part, file);
+      await this.#prune(file);
       return { file, bytes: size };
     } finally {
       await this.#clean(working);
@@ -79,12 +90,28 @@ export class MediaTools {
 
   async #make(job, part, passLog, signal) {
     this.#require('ffmpeg');
+    const start = job.background ? atLowPriority(this.#startProcess, this.#setPriority) : this.#startProcess;
     if (job.format === 'gif') {
       this.#require('gifski');
-      return runChain(this.#startProcess, gifCommands(job, this.#tools, part), signal);
+      return runChain(start, gifCommands(job, this.#tools, part), signal);
     }
     for (const step of mp4Steps(job, this.#tools, part, passLog)) {
-      await runChain(this.#startProcess, [step], signal);
+      await runChain(start, [step], signal);
+    }
+  }
+
+  // The oldest results go when together they pass the limit; the one just made stays.
+  async #prune(newest) {
+    const names = await readdir(this.#folder).catch(() => []);
+    const found = await Promise.all(names.filter((name) => !name.startsWith('working-')).map(async (name) => {
+      const path = join(this.#folder, name);
+      const facts = await stat(path).catch(() => null);
+      return facts && { path, size: facts.size, time: path === newest ? Infinity : facts.mtimeMs };
+    }));
+    let total = 0;
+    for (const { path, size, time } of found.filter(Boolean).sort((a, b) => b.time - a.time)) {
+      total += size;
+      if (total > this.#cacheLimit && time !== Infinity) await rm(path, { force: true }).catch(() => {});
     }
   }
 

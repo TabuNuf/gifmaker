@@ -2,6 +2,7 @@
 //
 // The project is saved as it changes, and before another one takes its place. A recording that
 // cannot be opened, or a project that cannot be saved, leaves the open one as it was.
+import { Results } from '../results/index.js';
 import { Exporting } from './exporting.js';
 import { NOTHING_OPEN, OpenProject } from './openProject.js';
 import { refuse } from './probing.js';
@@ -17,6 +18,10 @@ export class Workspace {
   #saving;
   #exporting;
   #missingTools;
+  // Null without the tools to make files, and once the app is quitting.
+  #results = null;
+  // The open project the results are of.
+  #followed = null;
   #listeners = [];
   #open = null;
   // Goes up with every project opened, so that a window never takes one for another.
@@ -25,7 +30,7 @@ export class Workspace {
   #asked = 0;
   #opening = false;
 
-  constructor({ encoder, output, library, missingTools = [], saveDelay = 500 }) {
+  constructor({ encoder, output, library, missingTools = [], saveDelay = 500, resultsDelay = 500 }) {
     this.#library = library;
     this.#sources = new Sources({ encoder, library });
     this.#shelf = new Shelf(library);
@@ -36,7 +41,17 @@ export class Workspace {
       snapshot: () => this.#open?.data() ?? null,
       onResult: (saved) => this.#saved(saved),
     });
-    this.#exporting = new Exporting({ encoder, output, saving: this.#saving, onChange: () => this.#changed() });
+    if (!missingTools.some((tool) => tool === 'ffmpeg' || tool === 'gifski')) {
+      this.#results = new Results({ encoder, delay: resultsDelay, onChange: () => this.#changed() });
+    }
+    this.#exporting = new Exporting({
+      encoder,
+      output,
+      saving: this.#saving,
+      onStart: () => this.#results?.hold(),
+      onEnd: () => this.#results?.release(),
+      onChange: () => this.#changed(),
+    });
   }
 
   onChange(listener) {
@@ -52,6 +67,7 @@ export class Workspace {
       opening: this.#opening,
       exports: { running: this.#exporting.running, rows: this.#open?.exportRows() ?? [] },
       projects: this.#shelf.projects(),
+      resultOf: (clip, target) => this.#results?.of(clip, target) ?? null,
     });
   }
 
@@ -60,12 +76,24 @@ export class Workspace {
       recording: this.#open?.recording ?? null,
       recordingId: String(this.#recordingId),
       clip: this.#open?.selectedClip() ?? null,
+      resultOf: (clip, target) => this.#results?.of(clip, target) ?? null,
     });
   }
 
   // The path of the open recording when the id is its own, null for any other.
   recordingPath(id) {
     return this.#open && id === String(this.#recordingId) ? this.#open.recording.path : null;
+  }
+
+  // { path, format } of a made file of the open project, or null.
+  resultFor(id) {
+    return this.#results?.file(id) ?? null;
+  }
+
+  // For a quit: stops the work in the background, for good.
+  stopBackground() {
+    this.#results?.clear();
+    this.#results = null;
   }
 
   async loadProjects() {
@@ -227,7 +255,20 @@ export class Workspace {
     await this.#shelf.refresh().catch(() => { this.#notice = { key: 'project.unreadable' }; });
   }
 
+  // The results are those of the open project as it is now.
+  #follow() {
+    if (!this.#results) return;
+    if (this.#open !== this.#followed) {
+      this.#followed = this.#open;
+      this.#results.clear();
+    }
+    if (!this.#open) return;
+    const { recording, clips, selected } = this.#open;
+    this.#results.want({ recording, clips: clips.clips(), selected });
+  }
+
   #changed() {
+    this.#follow();
     this.#listeners.forEach((listener) => listener());
   }
 }

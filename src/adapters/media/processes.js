@@ -1,5 +1,20 @@
 // Runs the tools as processes with a list of arguments, never through a shell.
+import { constants } from 'node:os';
 const KEPT_ERROR = 4000;
+
+// The same starting function, with every process moved behind what Tabu is doing.
+export function atLowPriority(startProcess, setPriority) {
+  return (...start) => {
+    const child = startProcess(...start);
+    try {
+      // Without an id the call would lower this app itself.
+      if (child.pid) setPriority(child.pid, constants.priority.PRIORITY_LOW);
+    } catch {
+      // It then runs as any other.
+    }
+    return child;
+  };
+}
 
 function watch(child) {
   let detail = '';

@@ -7,13 +7,14 @@ import { counters, memoryStore } from './support/memoryStore.js';
 const square = { x: 0, y: 0, width: 0.5, height: 0.5 };
 const facts = { width: 1920, height: 1080, seconds: 60, framesPerSecond: 60, hasSound: true };
 
-function setUp({ probe, encode, store = memoryStore(), saveDelay = 0 } = {}) {
+function setUp({ probe, encode, store = memoryStore(), saveDelay = 0, missingTools } = {}) {
   const jobs = [];
   const placed = [];
   const library = new ProjectLibrary({ store, ...counters() });
   const workspace = new Workspace({
     library,
     saveDelay,
+    missingTools,
     encoder: {
       probe: probe ?? (async (path) => ({ path, ...facts })),
       encode: encode ?? (async (job) => { jobs.push(job); return { file: '/cache/a', bytes: 1000 }; }),
@@ -175,12 +176,13 @@ test('a chosen width replaces the note that the square is narrow', async () => {
 
 test('the preview gets the recording and the selected clip, or no clip', async () => {
   const { workspace } = setUp();
-  assert.deepEqual(workspace.previewSheet(), { recording: null, clip: null });
+  assert.deepEqual(workspace.previewSheet(), { recording: null, clip: null, results: [] });
   await act(workspace, { type: 'open', path: '/a.mp4' });
   assert.equal(workspace.previewSheet().clip, null);
   await act(workspace, { type: 'addClip', name: 'Jump', square, start: 2 });
   assert.deepEqual(workspace.previewSheet(), {
     recording: { id: '1', width: 1920, height: 1080, framesPerSecond: 60 },
+    results: [],
     clip: { id: 'clip-1', name: 'Jump', square, shape: { width: 960, height: 540 }, start: 2, end: 7, loop: { plays: 0, direction: 'forward' }, tooLongToBounce: false },
   });
   await act(workspace, { type: 'removeClip', id: 'clip-1' });
@@ -203,7 +205,9 @@ test('a new app on the same store brings back the clips and the export list', as
   assert.deepEqual(second.sheet().projects.map(({ name, recording, clips }) => [name, recording, clips]), [['Boss fight', 'Boss fight.mp4', 1]]);
   assert.equal(second.sheet().project, null);
   await second.workspace.open('/v/Boss fight.mp4');
-  assert.deepEqual(second.sheet().clips, first.sheet().clips);
+  // What is made in the background is not saved, and only the selected clip's files are wanted.
+  const saved = (clips) => clips.map((clip) => ({ ...clip, targets: clip.targets.map(({ result, ...target }) => target) }));
+  assert.deepEqual(saved(second.sheet().clips), saved(first.sheet().clips));
   assert.deepEqual(second.sheet().exports, first.sheet().exports);
   assert.equal(second.sheet().exports.rows[0].path, '/d/Boss fight/Jump-x.gif');
   assert.equal(second.store.files.size, 1);
@@ -355,4 +359,110 @@ test('the open project keeps the new place when another one of its recording is 
   assert.equal(sheet().project.id, 'p1');
   assert.deepEqual([...store.files.values()].map((text) => JSON.parse(text)).map(({ recording, clips }) => [recording.path, clips.length]),
     [['/b.mp4', 0], ['/b.mp4', 1]]);
+});
+
+const settle = () => new Promise(setImmediate);
+
+// Encodes of the background that end when the test says, and reject when aborted.
+function background(t, options = {}) {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const calls = [];
+  const encode = (job, signal) => new Promise((resolve, reject) => {
+    const bytes = 1000 * (calls.length + 1);
+    calls.push({ job, signal, finish: () => resolve({ file: `/cache/${bytes}`, bytes }) });
+    signal.addEventListener('abort', () => reject(Object.assign(new Error(), { name: 'AbortError' })));
+  });
+  const made = setUp({ encode, ...options });
+  const pass = async () => {
+    await settle();
+    t.mock.timers.tick(500);
+    await settle();
+  };
+  return { ...made, calls, pass };
+}
+
+const steam = { type: 'setTarget', id: 'clip-1', destination: 'steam-store', format: 'gif', on: true };
+const byHand = { type: 'setQuality', id: 'clip-1', destination: 'steam-store', quality: 3 };
+const one = [{ type: 'open', path: '/a.mp4' }, { type: 'addClip', name: 'A', square, start: 0 }, steam, byHand];
+
+test('the sheets carry the results and the Steam page total, and a made file is found by its id', async (t) => {
+  const { workspace, sheet, calls, pass } = background(t);
+  let changes = 0;
+  workspace.onChange(() => { changes += 1; });
+  await act(workspace, ...one.slice(0, 2));
+  assert.equal(sheet().steamPage, null);
+  await act(workspace, ...one.slice(2));
+  assert.equal(sheet().clips[0].targets[0].result.state, 'waiting');
+  assert.deepEqual(sheet().steamPage, { bytes: 0, limit: 15_000_000, files: 1, pending: 1, over: false });
+  assert.deepEqual(workspace.previewSheet().results,
+    [{ id: null, destination: 'steam-store', format: 'gif', state: 'waiting', bytes: null, limit: 5_000_000, step: null }]);
+  await pass();
+  assert.equal(calls[0].job.background, true);
+  const before = changes;
+  calls[0].finish();
+  await settle();
+  assert.ok(changes > before);
+  assert.deepEqual(sheet().clips[0].targets[0].result, { id: 'r1', state: 'done', bytes: 1000, limit: 5_000_000, step: 3, reason: null });
+  assert.deepEqual(sheet().steamPage, { bytes: 1000, limit: 15_000_000, files: 1, pending: 0, over: false });
+  assert.equal(workspace.previewSheet().results[0].id, 'r1');
+  assert.deepEqual(workspace.resultFor('r1'), { path: '/cache/1000', format: 'gif' });
+  await act(workspace, { type: 'includeClip', id: 'clip-1', included: false });
+  assert.equal(sheet().steamPage, null);
+});
+
+test('another project or none forgets the results', async (t) => {
+  for (const leave of [{ type: 'showProjects' }, { type: 'newProject' }, { type: 'open', path: '/b.mp4' }, { type: 'removeProject', id: 'p1' }]) {
+    const { workspace, calls, pass } = background(t);
+    await act(workspace, ...one);
+    await pass();
+    calls[0].finish();
+    await settle();
+    await act(workspace, leave);
+    assert.equal(workspace.resultFor('r1'), null, leave.type);
+    await pass();
+    assert.equal(calls.length, 1, leave.type);
+    t.mock.timers.reset();
+  }
+});
+
+test('an export stops the work in the background, which goes on when it ends', async (t) => {
+  const { workspace, calls, pass } = background(t);
+  await act(workspace, ...one);
+  await pass();
+  const exporting = workspace.apply({ type: 'startExport' });
+  assert.equal(calls[0].signal.aborted, true);
+  await pass();
+  assert.deepEqual(calls.map(({ job }) => Boolean(job.background)), [true, false]);
+  calls[1].finish();
+  await exporting;
+  await settle();
+  assert.deepEqual(calls.map(({ job }) => Boolean(job.background)), [true, false, true]);
+});
+
+test('a quit stops the work in the background for good', async (t) => {
+  const { workspace, calls, pass, sheet } = background(t);
+  await act(workspace, ...one);
+  await pass();
+  const exporting = workspace.apply({ type: 'startExport' });
+  await pass();
+  workspace.stopBackground();
+  workspace.cancelExport();
+  calls[1].finish();
+  await exporting;
+  await act(workspace, { type: 'renameClip', id: 'clip-1', name: 'B' });
+  await pass();
+  assert.equal(calls.length, 2);
+  assert.equal(sheet().clips[0].targets[0].result, null);
+});
+
+test('without ffmpeg or gifski nothing is made in the background', async (t) => {
+  for (const tool of ['ffmpeg', 'gifski']) {
+    const { workspace, sheet, calls, pass } = background(t, { missingTools: [tool] });
+    await act(workspace, ...one);
+    await pass();
+    assert.deepEqual([calls.length, sheet().clips[0].targets[0].result], [0, null]);
+    assert.deepEqual(sheet().steamPage, { bytes: 0, limit: 15_000_000, files: 1, pending: 1, over: false });
+    assert.equal(workspace.previewSheet().results[0].state, null);
+    t.mock.timers.reset();
+  }
 });
