@@ -1,6 +1,7 @@
 // Builds the main window from its parts and passes each sheet on to them.
 import { createLayout } from './layout.js';
 import { listenKeys } from './keys.js';
+import { createSquareLayer } from './squareLayer.js';
 import { stepTime } from './time.js';
 import { createTransport } from './transport.js';
 import { createVideo } from './video.js';
@@ -11,7 +12,8 @@ let sheet = null;
 const layout = createLayout({ onOpen: () => send({ type: 'chooseRecording' }) });
 const video = createVideo({ onTime: (time) => transport.show(time) });
 const transport = createTransport(video);
-layout.video.append(video.element);
+const squares = createSquareLayer({ send, time: () => video.time() });
+layout.video.append(video.element, squares.element);
 layout.app.append(transport.element);
 
 listenKeys({
@@ -39,6 +41,7 @@ document.addEventListener('drop', (event) => {
 window.gifmaker.listen((next) => {
   sheet = next;
   layout.show(sheet);
+  squares.update(sheet);
   const { recording } = sheet;
   if (!recording) return;
   video.load(`recording://open/${recording.id}`, recording.seconds);

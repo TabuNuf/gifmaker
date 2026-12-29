@@ -8,6 +8,10 @@ export const words = Object.freeze({
     pause: 'Pause',
     time: 'Time in the recording',
   }),
+  square: Object.freeze({
+    name: 'Clip name',
+    fallback: (number) => `Clip ${number}`,
+  }),
   notices: Object.freeze({
     'recording.notMp4': 'That file is not an MP4. Choose an MP4 recording.',
     'recording.noVideo': 'That file has no picture. Choose a recording with video.',
