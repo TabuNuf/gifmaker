@@ -1,7 +1,8 @@
 // One clip's row on the timeline: its name and length, its bar and any warning. Updated in place.
 import { menu, statusChip, textField } from '../components/index.js';
 import { words } from '../words.js';
-import { formatLength, share } from './timeScale.js';
+import { placeBar } from './timeView.js';
+import { formatLength } from './timeScale.js';
 
 const make = (tag, className, parent) => {
   const element = parent.appendChild(document.createElement(tag));
@@ -60,16 +61,16 @@ export function createRow(id, { send }) {
   name.addEventListener('click', () => send({ type: 'selectClip', id }));
 
   // The chip follows the bar, or stands before it or inside it when there is no room after.
-  function warn({ start, end }, seconds) {
+  function warn(place) {
     const problems = [...new Set(clip.targets.flatMap((target) => target.problems))];
     chip?.remove();
     chip = null;
-    if (!problems.length) return;
+    if (!problems.length || !place) return;
     chip = statusChip({ text: problems.map((key) => words.problemShort[key]).join(', '), kind: 'warning' });
     chip.title = clip.targets.flatMap((target) => target.problems
       .map((key) => `${words.destinations[target.destination]}: ${words.problems[key]}`)).join('\n');
-    const from = share(start, seconds);
-    const to = share(end, seconds);
+    const from = place.left;
+    const to = place.left + place.width;
     if (to < 0.7) chip.style.left = `calc(${percent(to)} + 24px)`;
     else if (from > 0.3) chip.style.right = `calc(${percent(1 - from)} + 24px)`;
     else chip.style.right = `calc(${percent(1 - to)} + 8px)`;
@@ -80,7 +81,7 @@ export function createRow(id, { send }) {
     element,
     rename,
     // `times` are the dragged ones while the bar is dragged.
-    update(next, { selected, seconds, times = next }) {
+    update(next, { selected, view, times = next }) {
       clip = next;
       element.classList.toggle('selected', selected);
       name.setAttribute('aria-current', String(selected));
@@ -88,9 +89,15 @@ export function createRow(id, { send }) {
       name.title = clip.name;
       text.textContent = clip.name;
       length.textContent = formatLength(times.end - times.start);
-      bar.style.left = percent(share(times.start, seconds));
-      bar.style.width = percent(share(times.end - times.start, seconds));
-      warn(times, seconds);
+      const place = placeBar(times, view);
+      bar.hidden = !place;
+      if (place) {
+        bar.style.left = percent(place.left);
+        bar.style.width = percent(place.width);
+        bar.classList.toggle('cut-start', place.cutStart);
+        bar.classList.toggle('cut-end', place.cutEnd);
+      }
+      warn(place);
     },
   };
 }

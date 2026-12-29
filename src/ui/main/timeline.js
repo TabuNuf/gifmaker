@@ -2,7 +2,8 @@
 import { words } from '../words.js';
 import { formatTime } from './time.js';
 import { createRow } from './timelineBar.js';
-import { dragBar, share, ticks, timeAt } from './timeScale.js';
+import { panBy, whole, zoomAt } from './timeView.js';
+import { dragBar, share, tickStep, ticks, timeAt } from './timeScale.js';
 
 const make = (className, parent) => {
   const element = parent.appendChild(document.createElement('div'));
@@ -23,33 +24,44 @@ export function createTimeline({ send, seek, time }) {
 
   const rows = new Map();
   let sheet = null;
+  let view = null;
   let drag = null;
   let frame = 0;
 
   const seconds = () => sheet.recording.seconds;
-  const at = (event) => timeAt(event.clientX - scale.getBoundingClientRect().left, scale.clientWidth, seconds());
+  const at = (event) => timeAt(event.clientX - scale.getBoundingClientRect().left, scale.clientWidth, view);
 
   function movePlayhead() {
     if (!sheet?.recording) return;
-    playhead.style.left = `calc(var(--lead) + var(--thumb) / 2 + (100% - var(--lead) - var(--thumb)) * ${share(time(), seconds())})`;
+    const place = share(time(), view);
+    playhead.hidden = place < 0 || place > 1;
+    playhead.style.left = `calc(var(--lead) + var(--thumb) / 2 + (100% - var(--lead) - var(--thumb)) * ${place})`;
   }
 
   function mark() {
     if (!sheet?.recording) return;
-    scale.replaceChildren(...ticks(seconds(), scale.clientWidth).map((each) => {
+    const fine = tickStep(view.span, scale.clientWidth) < 1;
+    scale.replaceChildren(...ticks(view, scale.clientWidth).map((each) => {
       const tick = document.createElement('span');
       tick.className = 'tick';
-      tick.textContent = formatTime(each).replace(/\.00$/, '');
-      tick.style.left = `${share(each, seconds()) * 100}%`;
+      tick.textContent = fine ? formatTime(each) : formatTime(each).replace(/\.00$/, '');
+      tick.style.left = `${share(each, view) * 100}%`;
       // The last label would run off the end.
-      tick.classList.toggle('tick-last', share(each, seconds()) > 0.95);
+      tick.classList.toggle('tick-last', share(each, view) > 0.95);
       return tick;
     }));
   }
 
   function showRow(clip) {
     const times = drag?.id === clip.id ? drag.times : undefined;
-    rows.get(clip.id).update(clip, { selected: clip.id === sheet.selected, seconds: seconds(), times });
+    rows.get(clip.id).update(clip, { selected: clip.id === sheet.selected, view, times });
+  }
+
+  function setView(next) {
+    view = next;
+    mark();
+    sheet.clips.forEach(showRow);
+    movePlayhead();
   }
 
   function sendDrag() {
@@ -90,7 +102,7 @@ export function createTimeline({ send, seek, time }) {
       if (Math.abs(event.clientX - drag.x) < 3) return;
       content.setPointerCapture(drag.pointer);
     }
-    const delta = ((event.clientX - drag.x) / scale.clientWidth) * seconds();
+    const delta = ((event.clientX - drag.x) / scale.clientWidth) * view.span;
     drag.times = dragBar(drag.base, drag.part, delta, seconds());
     showRow(sheet.clips.find((each) => each.id === drag.id));
     showEdge(drag);
@@ -107,6 +119,21 @@ export function createTimeline({ send, seek, time }) {
     const row = event.target.closest('.bar, .clip-name')?.closest('.timeline-row');
     if (row) rows.get(row.dataset.clip).rename();
   });
+  // A pinch arrives as a wheel with ctrlKey. A plain wheel is left to scroll the rows.
+  element.addEventListener('wheel', (event) => {
+    const zoom = event.ctrlKey || event.metaKey;
+    const sideways = event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY);
+    if (!view || (!zoom && !sideways)) return;
+    event.preventDefault();
+    // A view that moves under a drag would make the bar jump.
+    if (drag) return;
+    if (zoom) {
+      const step = Math.min(Math.max(event.deltaY, -50), 50);
+      setView(zoomAt(view, Math.exp(-step / 100), at(event), seconds()));
+    } else {
+      setView(panBy(view, ((event.deltaX || event.deltaY) / scale.clientWidth) * view.span, seconds()));
+    }
+  }, { passive: false });
   new ResizeObserver(mark).observe(scale);
 
   return {
@@ -116,6 +143,7 @@ export function createTimeline({ send, seek, time }) {
       const opened = next.recording.id !== sheet?.recording?.id;
       const reselected = next.selected !== sheet?.selected;
       sheet = next;
+      if (opened) view = whole(seconds());
       for (const [id, row] of rows) {
         if (opened || !sheet.clips.some((clip) => clip.id === id)) {
           row.element.remove();
