@@ -126,3 +126,36 @@ test('unknown ids are refused and callers cannot change the list', () => {
   assert.deepEqual([list.clips()[0].square.x, list.clips()[0].targets, list.clips()[0].name], [0.1, [], 'boss']);
   assert.equal(list.clips()[0].id, id);
 });
+
+test('saved clips come back as they were, and numbering goes on after the highest id', () => {
+  const [list, id] = listWithOne();
+  list.setTargets(id, [{ destination: 'x', format: 'gif' }, { destination: 'x', format: 'mp4', sound: false }]);
+  list.setWidth(id, 'x', 524);
+  list.setLoop(id, { plays: 3, direction: 'bounce' });
+  list.include(id, false);
+  list.add('second', square, 9);
+  list.remove(id);
+  list.duplicate('clip-2');
+  const saved = JSON.parse(JSON.stringify(list.clips()));
+  const again = new ClipList(recording);
+  again.restore(saved);
+  assert.deepEqual(again.clips(), list.clips());
+  assert.equal(again.add('next', square, 0).id, 'clip-4');
+});
+
+test('a broken saved clip is left out alone, and a broken target or loop leaves its clip', () => {
+  const [list, id] = listWithOne();
+  const [good] = list.clips();
+  const bad = [null, 7, { ...good, id: 'x' }, { ...good, id: 'clip-9', name: '' }, { ...good, id: 'clip-3', square: {} },
+    { ...good, id: 'clip-4', start: 'soon' }, { ...good }];
+  const odd = { ...good, id: 'clip-5', end: 99, loop: { plays: 4 }, included: 'yes', targets: [null,
+    { destination: 'gone', format: 'gif' }, { destination: 'instagram', format: 'gif' },
+    { destination: 'x', format: 'gif', width: 'wide' }] };
+  const again = new ClipList(recording);
+  again.restore([good, ...bad, odd]);
+  assert.deepEqual(again.clips().map((clip) => clip.id), [id, 'clip-5']);
+  const [, kept] = again.clips();
+  assert.deepEqual([kept.end, kept.loop, kept.included], [20, { plays: 0, direction: 'forward' }, true]);
+  assert.deepEqual(kept.targets, [{ destination: 'x', format: 'gif', sound: false, width: null }]);
+  assert.equal(again.add('next', square, 0).id, 'clip-10');
+});

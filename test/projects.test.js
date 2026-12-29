@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { ClipList } from '../src/domain/clips/index.js';
+import { ProjectLibrary } from '../src/domain/projects/index.js';
+import { counters, memoryStore } from './support/memoryStore.js';
+
+const recording = { path: '/v/Boss fight.mp4', width: 1920, height: 1080, seconds: 60, framesPerSecond: 60, hasSound: true };
+const square = { x: 0, y: 0, width: 0.5, height: 0.5 };
+
+function setUp() {
+  const store = memoryStore();
+  const library = new ProjectLibrary({ store, ...counters() });
+  const make = async (facts = recording) => {
+    const project = await library.create(facts);
+    await library.save(project);
+    return project;
+  };
+  return { store, library, make };
+}
+
+test('a project is named after its recording, with a number when that is taken', async () => {
+  const { library, make } = setUp();
+  const names = [];
+  for (let n = 0; n < 3; n += 1) names.push((await make()).name);
+  assert.deepEqual(names, ['Boss fight', 'Boss fight 2', 'Boss fight 3']);
+  assert.equal((await library.create({ ...recording, path: '/v/.hidden' })).name, '.hidden');
+});
+
+test('a saved project opens with the same clips, the latest first', async () => {
+  const { library, make } = setUp();
+  const project = await make();
+  await make();
+  const clips = new ClipList(recording);
+  clips.add('Jump', square, 2);
+  await library.save({ ...project, clips: clips.clips() });
+  assert.deepEqual((await library.open(project.id)).clips, clips.clips());
+  assert.deepEqual((await library.list()).map(({ name }) => name), ['Boss fight', 'Boss fight 2']);
+  assert.equal((await library.latestFor(recording.path)).id, project.id);
+  assert.equal(await library.latestFor('/v/other.mp4'), null);
+});
+
+test('rename and remove', async () => {
+  const { library, make } = setUp();
+  const { id } = await make();
+  await library.rename(id, 'Trailer');
+  assert.equal((await library.open(id)).name, 'Trailer');
+  await library.remove(id);
+  assert.deepEqual(await library.list(), []);
+});
+
+test('a file of a newer version or with broken facts is left out and left alone', async () => {
+  const { store, library, make } = setUp();
+  const old = await make();
+  const newer = await make();
+  const text = JSON.stringify({ ...JSON.parse(store.files.get(newer.id)), version: 2 });
+  store.files.set(newer.id, text);
+  store.files.set('p9', JSON.stringify({ version: 1, id: 'p9', name: 'no facts', changed: 99, clips: [] }));
+  assert.deepEqual((await library.list()).map(({ id }) => id), [old.id]);
+  assert.equal(await library.open(newer.id), null);
+  // The latest of the recording cannot be read, so the answer is none: a new one goes beside it.
+  assert.equal(await library.latestFor(recording.path), null);
+  await assert.rejects(library.rename(newer.id, 'x'), { key: 'project.unreadable' });
+  assert.equal(store.files.get(newer.id), text);
+});
+
+test('export rows are checked, and unfinished ones come back cancelled', async () => {
+  const { library, make } = setUp();
+  const project = await make();
+  const row = { id: 'clip-1 x gif', clip: 'clip-1', name: 'Jump', destination: 'x', format: 'gif', state: 'done', bytes: 1, limit: 2, path: '/d/a.gif', reason: null };
+  const exports = [row, { ...row, state: 'working' }, { ...row, state: 'waiting' }, { ...row, state: 'odd' },
+    { ...row, destination: 'gone' }, { ...row, path: 5 }, null];
+  await library.save({ ...project, exports });
+  assert.deepEqual((await library.open(project.id)).exports.map(({ state }) => state), ['done', 'cancelled', 'cancelled']);
+});
+
+test('saves of one project run one at a time, and the newest wins', async () => {
+  let running = 0;
+  const written = [];
+  const slow = [20, 0];
+  const library = new ProjectLibrary({
+    store: { async saveProject(project) {
+      running += 1;
+      assert.equal(running, 1);
+      await new Promise((done) => { setTimeout(done, slow.shift()); });
+      written.push(project.name);
+      running -= 1;
+    } },
+    ...counters(),
+  });
+  const project = { id: 'a', name: 'first' };
+  await Promise.all([library.save(project), library.save({ ...project, name: 'second' })]);
+  assert.deepEqual(written, ['first', 'second']);
+});

@@ -22,6 +22,17 @@ const rank = (target) => {
 };
 const copy = (clip) => ({ ...clip, square: { ...clip.square }, loop: { ...clip.loop }, targets: clip.targets.map((target) => ({ ...target })) });
 
+// False when a rule refused it.
+function unlessBroken(act) {
+  try {
+    act();
+    return true;
+  } catch (error) {
+    if (error instanceof RangeError) return false;
+    throw error;
+  }
+}
+
 function time(value) {
   if (!Number.isFinite(value)) throw fail('clips.time');
   return value;
@@ -54,6 +65,22 @@ export class ClipList {
     };
     this.#clips.push(clip);
     return copy(clip);
+  }
+
+  // Saved clips come back through the rules of new ones. A clip without a usable id, name, square
+  // or times is left out; a target or loop that breaks a rule is left out of its clip.
+  restore(saved) {
+    for (const each of saved) {
+      const number = /^clip-([1-9]\d{0,8})$/.exec(each?.id)?.[1];
+      if (!number) continue;
+      this.#made = Math.max(this.#made, Number(number));
+      if (this.#clips.some(({ id }) => id === each.id)) continue;
+      if (!unlessBroken(() => this.#clips.push(this.#saved(each)))) continue;
+      unlessBroken(() => this.setLoop(each.id, each.loop ?? {}));
+      for (const target of Array.isArray(each.targets) ? each.targets : []) {
+        unlessBroken(() => this.#restoreTarget(each.id, target));
+      }
+    }
   }
 
   rename(id, name) {
@@ -131,6 +158,30 @@ export class ClipList {
 
   include(id, included) {
     return this.#change(id, () => ({ included: Boolean(included) }));
+  }
+
+  #saved({ id, name, square, start, end, included }) {
+    if (typeof name !== 'string' || name === '') throw fail('clips.name');
+    if (!['x', 'y', 'width', 'height'].every((side) => Number.isFinite(square?.[side]))) throw fail('clips.square');
+    const from = clamp(time(start), 0, this.#latestStart());
+    return {
+      id,
+      name,
+      square: keepInside(square, this.#recording),
+      start: from,
+      end: clamp(time(end), Math.min(from + MIN_SECONDS, this.#recording.seconds), this.#recording.seconds),
+      targets: [],
+      loop: { plays: 0, direction: 'forward' },
+      included: included !== false,
+    };
+  }
+
+  // A chosen width stays as saved, even where the square is narrower by now.
+  #restoreTarget(id, target) {
+    const { destination, format, sound, width } = target ?? {};
+    const kept = Number.isFinite(width) ? Math.max(2 * Math.round(width / 2), MIN_WIDTH) : null;
+    const tick = typeof sound === 'boolean' ? sound : undefined;
+    this.setTargets(id, [...this.#find(id).targets, { destination, format, sound: tick, width: kept }]);
   }
 
   #latestStart() {
