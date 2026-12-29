@@ -1,9 +1,14 @@
-// The preview window: plays the selected clip's square and times, over and over, and follows edits.
+// The preview window: plays the selected clip's square as its loop says, and follows edits.
+import { button } from '../components/index.js';
 import { words } from '../words.js';
-import { cropBox } from './cropBox.js';
+import { cropBox, keptSize } from './cropBox.js';
+import { createFrames, keptRate, slotAt } from './frames.js';
+import { passAt } from './passes.js';
 
 // Frame times are fractions, so an end a hair away still counts.
 const EPSILON = 0.001;
+// A frame this far from where the video stands is from before a seek.
+const STALE = 0.25;
 
 const make = (tag, className, parent) => {
   const element = parent.appendChild(document.createElement(tag));
@@ -19,55 +24,168 @@ video.muted = true;
 video.preload = 'auto';
 const canvas = make('canvas', '', stage);
 const context = canvas.getContext('2d');
+const under = make('div', 'under', document.body);
+const warning = make('p', 'note-warning', under);
+warning.textContent = words.problems.tooLongToBounce;
+const again = under.appendChild(button({ label: words.preview.again, onClick: () => restart() }));
 
+const frames = createFrames();
 let recording = null;
 let clip = null;
 let url = '';
 let playing = '';
-let seeking = true;
-let again = false;
+let square = '';
+// 'seek' to the start, 'forward', 'backward', or 'done' on the first frame.
+let phase = 'seek';
+let pass = 0;
+let paused = false;
+let reseek = false;
+let elapsed = 0;
+let last = null;
+let clock = 0;
+
+const turns = () => !clip.tooLongToBounce;
+const finished = () => passAt(pass, clip.loop, turns()) === null;
+const rate = () => keptRate(recording.framesPerSecond);
+
+function paint(source, x, y, width, height) {
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  context.drawImage(source, x, y, width, height, 0, 0, width, height);
+}
 
 // The canvas keeps its last picture whenever there is no frame to draw.
 function draw() {
   if (video.readyState < 2) return;
   const { x, y, width, height } = cropBox(clip.square, recording);
-  if (canvas.width !== width || canvas.height !== height) {
-    canvas.width = width;
-    canvas.height = height;
-  }
-  context.drawImage(video, x, y, width, height, 0, 0, width, height);
+  paint(video, x, y, width, height);
+}
+
+function keep(time) {
+  if (clip.loop.direction !== 'bounce' || !turns()) return;
+  const { x, y, width, height } = cropBox(clip.square, recording);
+  const size = keptSize({ width, height });
+  frames.keep(slotAt(time - clip.start, rate()), () => createImageBitmap(video, x, y, width, height,
+    { resizeWidth: size.width, resizeHeight: size.height }));
+}
+
+function stopClock() {
+  cancelAnimationFrame(clock);
+  last = null;
+}
+
+// Where the backward pass stands: the kept frame, or the recording itself when there is none.
+function showBackward() {
+  const left = Math.max(clip.end - clip.start - elapsed, 0);
+  const slot = slotAt(Math.min(left, clip.end - clip.start - EPSILON), rate());
+  const bitmap = frames.near(slot);
+  if (bitmap) paint(bitmap, 0, 0, bitmap.width, bitmap.height);
+  else if (!video.seeking) video.currentTime = clip.start + slot / rate();
+}
+
+function tick(now) {
+  clock = requestAnimationFrame(tick);
+  elapsed += last === null ? 0 : (now - last) / 1000;
+  last = now;
+  showBackward();
+  if (elapsed >= clip.end - clip.start) endPass();
+}
+
+// A dragged time asks again and again: only the newest is sought once the last seek lands.
+function toStart() {
+  stopClock();
+  phase = 'seek';
+  video.pause();
+  if (video.seeking) reseek = true;
+  else video.currentTime = clip.start;
+}
+
+function startPass() {
+  again.hidden = true;
+  warning.hidden = !clip.tooLongToBounce;
+  under.hidden = warning.hidden;
+  if (passAt(pass, clip.loop, turns()) !== 'backward') return toStart();
+  phase = 'backward';
+  elapsed = 0;
+  stopClock();
+  if (!paused) clock = requestAnimationFrame(tick);
+  return undefined;
+}
+
+function endPass() {
+  video.pause();
+  pass += 1;
+  startPass();
 }
 
 function restart() {
   if (!clip || video.readyState < 1) return;
-  seeking = true;
-  video.pause();
-  // A dragged time asks again and again: only the newest is sought once the last seek lands.
-  if (video.seeking) again = true;
-  else video.currentTime = clip.start;
+  pass = 0;
+  paused = false;
+  frames.clear();
+  startPass();
+}
+
+function resume() {
+  if (phase === 'backward') clock = requestAnimationFrame(tick);
+  else if (phase !== 'forward') return;
+  // Playing an ended video would start the recording over.
+  else if (video.ended) endPass();
+  else video.play().catch(() => {});
+}
+
+function togglePause() {
+  if (!clip) return;
+  if (phase === 'done') return restart();
+  paused = !paused;
+  if (!paused) return resume();
+  stopClock();
+  if (phase === 'forward') video.pause();
+  return undefined;
 }
 
 video.addEventListener('loadedmetadata', restart);
 video.addEventListener('seeked', () => {
   if (!clip) return;
-  if (again) {
-    again = false;
+  if (phase === 'backward') return draw();
+  if (phase !== 'seek' && phase !== 'done') return;
+  if (reseek) {
+    reseek = false;
     video.currentTime = clip.start;
     return;
   }
-  seeking = false;
   draw();
-  video.play().catch(() => {});
+  if (finished()) {
+    phase = 'done';
+    under.hidden = false;
+    again.hidden = false;
+    return;
+  }
+  phase = 'forward';
+  keep(video.currentTime);
+  if (!paused) video.play().catch(() => {});
 });
-video.addEventListener('ended', () => { if (!seeking) restart(); });
+video.addEventListener('ended', () => { if (clip && phase === 'forward') endPass(); });
 
 function onFrame(now, { mediaTime }) {
   video.requestVideoFrameCallback(onFrame);
-  if (!clip || seeking) return;
-  if (mediaTime < clip.end - EPSILON) draw();
-  if (mediaTime + 1 / recording.framesPerSecond >= clip.end - EPSILON) restart();
+  if (!clip || phase !== 'forward' || Math.abs(mediaTime - video.currentTime) > STALE) return;
+  if (mediaTime < clip.end - EPSILON) {
+    draw();
+    keep(mediaTime);
+  }
+  if (!video.paused && mediaTime + 1 / recording.framesPerSecond >= clip.end - EPSILON) endPass();
 }
 video.requestVideoFrameCallback(onFrame);
+
+// A moved square shows at once, without starting the clip again. Frames of the old one are dropped.
+function reframe() {
+  frames.clear();
+  if (phase === 'backward') showBackward();
+  else if (phase !== 'seek' && video.currentTime < clip.end - EPSILON) draw();
+}
 
 function show(sheet) {
   recording = sheet.recording;
@@ -77,23 +195,39 @@ function show(sheet) {
   document.title = clip?.name ?? words.preview.title;
   if (!clip) {
     playing = '';
+    under.hidden = true;
+    stopClock();
     video.pause();
+    frames.clear();
     context.clearRect(0, 0, canvas.width, canvas.height);
     return;
   }
   const next = `recording://open/${recording.id}`;
   const key = JSON.stringify([next, clip.id, clip.start, clip.end, clip.loop]);
   const changed = key !== playing;
+  const moved = JSON.stringify(clip.square) !== square;
   playing = key;
+  square = JSON.stringify(clip.square);
   if (next !== url) {
     url = next;
-    again = false;
-    seeking = true;
+    stopClock();
+    frames.clear();
+    reseek = false;
+    phase = 'seek';
+    under.hidden = true;
     video.src = url;
   } else if (changed) restart();
-  // A moved square shows at once, without starting the clip again.
-  else if (!seeking && video.currentTime < clip.end - EPSILON) draw();
+  else if (moved) reframe();
 }
 
+document.addEventListener('keydown', (event) => {
+  if (event.key !== ' ' || event.metaKey || event.ctrlKey || event.altKey) return;
+  // A button reached with the keyboard keeps Space for itself.
+  if (document.activeElement?.matches('button:focus-visible')) return;
+  event.preventDefault();
+  if (!event.repeat) togglePause();
+});
+
+under.hidden = true;
 window.gifmaker.listen(show);
 window.gifmaker.send({ type: 'ready' });
