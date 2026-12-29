@@ -30,7 +30,7 @@ Why: a standard changed from inside each project slides, because every project s
   | Build | `npm run check` | A syntax check of every file under `src/` and `test/` |
   | Development | `npm test` | Domain, adapters against a fake process, boundaries, styles |
   | Audit | `npm run test:audit` | Development, then whole flows with the real tools on a short made-up video |
-  | Performance | `npm run test:performance` | Encode times, estimate accuracy, quality ladder sizes |
+  | Performance | `npm run test:performance` | Encode times, quality ladder sizes |
 
   Why: Development has to stay under 2 minutes, and real encodes would fill it.
 - Test videos are made by `ffmpeg` when the test runs. No recording is committed.

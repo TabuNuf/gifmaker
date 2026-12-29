@@ -54,7 +54,7 @@ The main window is checked at 1000×650, 1280×800, 1920×1080 and 2560×1440. W
 ## Opening a recording
 
 - Drop an MP4 on the window, or choose one with Open. Any other file is refused with a line that says why.
-- The app asks which game the recording belongs to: pick one from the list or type a new name. The last game used is preselected.
+- A new project belongs to the game used last, and nothing is asked. The game is changed, or a new one named, in the Squares menu.
 - Opening a recording that already has projects opens the one changed last. *(assumed)*
 - If a recording has moved since last time, the app asks where it is and keeps the clips.
 - The recording is only ever read, never written, moved or deleted. *(assumed)*
@@ -63,10 +63,15 @@ The main window is checked at 1000×650, 1280×800, 1920×1080 and 2560×1440. W
 
 - Every project is saved by itself as it changes. There is no Save button. A name still being typed when the app closes is kept.
 - The Projects page lists them all, the one changed last first: name, recording, number of clips, and when it was changed. The app starts on it, and Projects in the top bar goes back to it.
-- Opening one brings back its clips with their squares, times, destinations, widths and loops, and the list of its last export, so everything can be changed and exported again.
+- Opening one brings back its clips with their squares, times, destinations, widths, qualities and loops, its game, and the list of its last export, so everything can be changed and exported again.
 - **New project from this recording** starts an empty project on the same recording, so one recording serves several jobs.
 - A project starts with the recording's name, with a number after it when that is taken. It can be renamed and deleted. Deleting asks first.
 - While an export runs, the open project stays open.
+
+## The app
+
+- GifMaker is a Mac app with its own icon, opened with a double click. `npm run app` builds it from the code; it needs `ffmpeg` and `gifski` from Homebrew.
+- Only one GifMaker runs at a time. Opening it again brings the window forward.
 
 ## Finding the moment
 
@@ -78,9 +83,10 @@ The main window is checked at 1000×650, 1280×800, 1920×1080 and 2560×1440. W
 - Drag on the video to draw a square, then give it a name. That creates a clip starting at the slider's position, 5 seconds long, or shorter at the end of the recording. *(5 seconds is a starting value)*
 - New clip makes the next drag draw a square, even on top of the selected one, which may cover the whole picture.
 - A square can be moved and resized by its edges and corners. It stays inside the picture and is at least 64×64 recording pixels.
-- **Saved squares, per game.** "Save for this game" keeps a square under its name. It then appears in the list for every recording of that game, and choosing it adds a clip. Positions are kept as shares of the picture, so they fit a recording at another resolution.
+- **The Squares menu**, beside New clip, holds the ready-made shapes, the project's game and the squares saved for it.
+- **Saved squares, per game.** "Save square" in the clip panel keeps the clip's square under the clip's name; the same name again replaces it. It then appears in the menu for every recording of that game, and choosing it adds a clip. A saved square can be deleted there. Saving with no game yet asks for the game's name first. Positions are kept as shares of the picture, so they fit a recording at another resolution.
 - Changing a clip's square never changes the saved one, or the reverse.
-- **Ready-made shapes.** Landscape 16:9, square 1:1, portrait 4:5, vertical 9:16 and the itch.io cover (630×500). A destination puts the shape it offers first. Choosing one draws a square locked to those proportions, as large as fits. It can be moved and resized but keeps the proportions until unlocked.
+- **Ready-made shapes.** Landscape 16:9, square 1:1, portrait 4:5, vertical 9:16 and the itch.io cover (630×500). Choosing one in the Squares menu adds a clip with a square locked to those proportions, as large as fits, in the middle. The clip panel's Shape list locks the selected clip's square in the same way, with the shapes its ticked destinations offer first, and Free unlocks it. A locked square can be moved and resized but keeps its proportions.
 
 ## Timeline
 
@@ -112,8 +118,8 @@ Each clip has its own loop, set in the clip panel:
 - Play again starts a clip that has played its last time. The play button that opened it does too, and also starts one that was paused. Space pauses and goes on.
 - It has two views:
   - **Live** (the default): the recording cropped, updated as the square or the times change. It shows framing and timing, not compression.
-  - **Result**: the real encoded file for one chosen destination, with its exact size. This is what will be exported.
-- Changing the clip makes the result out of date. The window goes back to Live.
+  - **Result**: the real encoded file for one chosen destination, with its exact size. This is what will be exported. A list under the picture holds Live and every ticked file; one still in the making says so and shows when it is ready. A by-hand quality over the limit is shown too, marked as over.
+- Changing the clip makes the result out of date. The window goes back to Live until it is chosen again.
 
 ## Destinations
 
@@ -123,7 +129,7 @@ A clip can have several destinations, and each makes its own file. Tabu picks GI
 |---|---|---|---|---|---|---|
 | Steam store page, About This | Free, 16:9 offered | 1170 | 5 MB | 12 s; 15 MB for all screenshots and GIFs on the page | GIF, MP4 | [Steam: assets](https://partner.steamgames.com/doc/store/page/assets), [Steam: description](https://partner.steamgames.com/doc/store/page/description) |
 | Steam event or announcement | Free, 16:9 offered | 800 | 5 MB *(assumed, none stated)* | | GIF | [Steam: events](https://partner.steamgames.com/doc/marketing/event_tools) |
-| itch.io cover | 630×500, locked | 630 | 3 MB *(second-hand)* | | GIF | Image guides and itch.io forum posts |
+| itch.io cover | 630×500 only | 630 | 3 MB *(second-hand)* | A square of another shape gets a warning and no file | GIF | Image guides and itch.io forum posts |
 | itch.io page | Free | 960 *(assumed)* | 3 MB *(second-hand)* | | GIF | As above |
 | X | Free | 1280 | 15 MB for GIF | GIF: 1280×1080, 350 frames, 300 million pixels over all frames | GIF, MP4 | [X: media](https://docs.x.com/x-api/media/quickstart/best-practices) |
 | Bluesky | Free, 16:9 offered | 1280 *(assumed)* | 20 MB, our own cap; Bluesky takes 300 MB | 10 minutes | MP4 first, GIF | [Bluesky's app code](https://github.com/bluesky-social/social-app/blob/main/src/lib/constants.ts) |
@@ -137,12 +143,12 @@ Checked on 2026-12-29. Sites change these, so they are rows in one table with th
 
 - **MP4 first** marks the networks where GIF gains nothing: Bluesky takes a GIF as a video upload, Mastodon turns it into a soundless MP4, and Instagram refuses it. An MP4 of the same size looks better.
 - **Our own cap** keeps an upload small where the site would take a very large file. *(starting values)*
-- An MP4 keeps the recording's frame rate, up to 60. *(assumed)*
+- An MP4 keeps the recording's frame rate, up to 60. *(assumed)* Bandicam leaves out frames where nothing moves, so the rate is the grid its frames stand on (60), not their average (14 on Tabu's first recording).
 - 1 MB counts as 1,000,000 bytes, the stricter reading.
 - The app aims for 95% of a limit. *(starting value)*
 - A file is scaled down until it is inside every size limit in the table: width, height and pixels per frame. An MP4 is also at most 1920 pixels high. *(assumed)*
 - A file is never made larger than its square in the recording. When the square has fewer pixels than the destination's width, the file keeps the square's width and the app says so.
-- The Steam store page shows a running total of its clips against the 15 MB, since Valve counts the whole page.
+- The Steam store page shows a running total of its files against the 15 MB, since Valve counts the whole page. It counts every ticked Steam store file of the clips that are exported, says how many are not ready yet, and reminds that screenshots count too. Over the total is a warning, not a block.
 
 ## Size and quality
 
@@ -150,7 +156,13 @@ Two controls per clip and destination: **width**, starting at the destination's,
 
 **Width.** One width per destination, used by its GIF and its MP4. It is typed in pixels or set to 75%, 50% or 25% of the full size, and Full goes back. The height follows the square. The panel shows the size the file gets, such as 524×132. The least is 64 pixels, and more than the destination's width or the square's is brought down to it. Automatic quality may still go under the chosen width to fit the limit.
 
-**The estimate.** Each clip shows its expected size beside the limit ("about 3.2 of 5 MB"). It comes from encoding a few short samples of the clip in the background and scaling up, because size depends far more on motion and detail than on resolution. It updates about half a second after a change. Target: within 20% of the real file. Once a result exists, its exact size replaces the estimate.
+**The real size.** The app makes the real files while Tabu works, and shows each one's exact size beside its limit ("3.2 of 5 MB").
+
+- It starts half a second after the last change *(starting value)*, with the selected clip's ticked files, then the Steam store files of the other clips, which the page total needs. One file at a time, at low priority so the video keeps playing.
+- A change that makes a file out of date stops the one in the making. A new clip name changes nothing.
+- An export goes first: it stops the work in the background, which goes on when the export is done. An unchanged file is then ready and only has to be copied.
+- Measured on Tabu's gameplay on 2026-12-29: a 10 second clip took 1 to 9 seconds to fit. An estimate from short samples was tried and dropped: it missed by up to several times the real size.
+- The row shows what was chosen, such as "25 fps, quality 80".
 
 **Automatic.** The app finds the best quality that fits. It has a fixed ladder of settings, best first, encodes the clip at one step, and moves up or down depending on whether the file fits. Halving the ladder each time takes at most 4 encodes.
 
@@ -176,7 +188,7 @@ All values are starting values, to be tuned on Tabu's own recordings. The order 
 - **An MP4** is made at high quality first. If it is over the limit, it is made again in two passes: one measures the clip, the second spreads the allowed size over it. The first is judged by quality, the second by size, so a file is made at most 3 times. It counts as not fitting when the picture would get less than 500 kbit per second. *(starting value)*
 - **Sound.** An MP4 keeps the recording's sound, cut to the clip, and each file has a Sound tick. It starts on for X, Bluesky, Instagram, Facebook, Reddit and Anywhere, and off for the Steam store page and Mastodon, where a silent clip loops like a GIF. *(the starting ticks are assumed)* A GIF cannot hold sound, and a recording without sound has no tick.
 - **When the last step does not fit**, the app says so on the clip before export and offers what would help: a shorter clip, a smaller width, or MP4 where the site takes it. It never exports a file over the limit without saying so.
-- **Manual quality.** Choosing a step by hand turns Automatic off for that file. The estimate then shows whether it fits.
+- **Quality by hand.** A GIF's quality list holds Automatic and the 12 steps. A chosen step is made as it is, and the exact size shows whether it fits; over the limit it is not exported. An MP4 is always Automatic, since it already starts at high quality. *(assumed)*
 
 ## Export
 
@@ -195,7 +207,7 @@ Everything stays on this Mac. The app sends nothing over the network. *(assumed)
 |---|---|---|
 | Projects: the recording's path, game, clips | The app's data folder, one file per project | Until deleted in the app |
 | Games and their saved squares | The app's data folder | Until deleted in the app |
-| Results and samples | The app's cache folder | Cleared when the app starts |
+| Results | The app's cache folder | Cleared when the app starts, and the oldest go first above 2 GB *(starting value)* |
 | Exported files | `Downloads/<project name>/` | Tabu's to keep |
 
 Changes save by themselves. Deleting a project never touches the recording or exported files. No personal data is stored.
@@ -213,3 +225,4 @@ Changes save by themselves. Deleting a project never touches the recording or ex
 - 2026-12-29, EPIC-002: MP4s keep the recording's sound, with a tick per file. Steam store clips can be GIF or MP4, with GIF preselected. Sound clips added to the later list.
 - 2026-12-29, EPIC-003: from Tabu's first recorded session: the timeline zooms; projects are listed on their own page, and a recording can have several; each clip has a loop; the width control is spelled out; the preview opens from a play button instead of every click on a bar.
 - 2026-12-29, EPIC-002: the ladder has 12 steps and no extra compression stage. Measured on two made-up clips, `gifsicle` after `gifski` lost more picture than `gifski`'s own quality setting for the same size, and without cutting colours it made the files larger.
+- 2026-12-29, EPIC-004: exact sizes from real files made in the background replace the estimate, which missed by several times when measured; quality by hand is for GIFs; the game is set in the Squares menu and never asked; the itch.io cover, shapes, the Steam total and the Result view spelled out; GifMaker as an app; the frame rate of recordings with skipped frames.

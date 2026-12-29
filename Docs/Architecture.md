@@ -2,7 +2,7 @@
 
 GifMaker is built from modules wired in one composition root. The general rules are in `Docs/Standard/Core/03-Design.md`; this file holds this project's instance of them.
 
-Built so far: EPIC-002 and EPIC-003. Not built yet: `squares`, the preview's Result view, `sample` and the size estimate.
+Built so far: EPIC-002 and EPIC-003. EPIC-004 builds `squares`, `results` and the preview's Result view.
 
 ## The stack
 
@@ -36,13 +36,13 @@ flowchart LR
 
 | Tier | Folder | Modules | May reference | Never references |
 |---|---|---|---|---|
-| Domain | `src/domain/` | `geometry`, `recording`, `destinations`, `clips`, `squares`, `fit`, `export`, `projects`, `workspace` | Lower domain modules only | Electron, `node:` built-ins, the interface, adapters |
+| Domain | `src/domain/` | `geometry`, `recording`, `destinations`, `clips`, `squares`, `fit`, `export`, `results`, `projects`, `workspace` | Lower domain modules only | Electron, `node:` built-ins, the interface, adapters |
 | Adapters | `src/adapters/` | `media`, `store`, `output` | The domain's public entries, `node:` built-ins | Electron, the interface, the shell, each other |
 | Shell | `src/shell/` | `bridge`, `windows`, `recordingProtocol`, `folders` | Electron, `node:` built-ins, the workspace's public entry | Adapters, the interface's internals |
 | Interface | `src/ui/` | `main`, `preview`, `components`, `gallery`, `styles`, `words.js` | Its own folder, browser APIs, the domain's `geometry` | Everything else in `src/`: it reaches the app only through the bridge the preload script gives it |
 | Composition root | `src/main.js` | | Everything except `src/ui/` | |
 
-Domain order, low to high: geometry → recording → destinations → clips → squares → fit → export → projects → workspace. A module may use any module before it.
+Domain order, low to high: geometry → recording → destinations → clips → squares → fit → export → results → projects → workspace. A module may use any module before it.
 
 ## How the boundaries are enforced
 
@@ -59,28 +59,30 @@ It has its own test, which feeds it a forbidden import and expects a failure.
 
 | Module | Job | Public surface | Given by the root |
 |---|---|---|---|
-| `geometry` | Rectangles as shares of the picture: move, resize, lock proportions, convert to even pixel sizes | Pure functions | |
+| `geometry` | Rectangles as shares of the picture: move, resize, lock proportions, the ready-made shapes, convert to even pixel sizes | Pure functions, `shapes` | |
 | `recording` | A recording's facts: path, width, height, length, frame rate, whether it has sound | `Recording` | |
 | `destinations` | The table of sites and the check of a file or clip against a row | `destinations`, `checkAgainst` | |
-| `clips` | The clips of a project: add, rename, trim, move, delete, choose destinations, widths and the loop | `ClipList`, `playedSeconds` | |
-| `squares` | Games and their saved squares | `SquareLibrary` | |
-| `fit` | The quality ladder, the search over it, and the size estimate from samples | `FitSearch`, `estimate` | An `Encoder` |
+| `clips` | The clips of a project: add, rename, trim, move, delete, choose destinations, widths, qualities, the shape and the loop | `ClipList`, `playedSeconds` | |
+| `squares` | Games, their saved squares and the game used last | `SquareLibrary` | A `GameStore` |
+| `fit` | The quality ladder and the search over it | `FitSearch`, `ladder` | An `Encoder` |
 | `export` | Which files to make, their names, and the queue that makes them | `ExportRun` | `FitSearch`, an `Output` |
+| `results` | The real files of the clips, made in the background, their sizes, and when they are out of date | `Results` | An `Encoder` |
 | `projects` | The saved projects: make, list, rename, delete, point at a moved recording, and check what is read | `ProjectLibrary` | A `Store` |
-| `workspace` | The facade: every intent, the open project, the sheets, and events | `Workspace` | The `Encoder`, the `Output`, the `ProjectLibrary`, the names of missing tools. It makes its own parts: `Exporting` runs an export, `Sources` reads the next project and its recording, `Saving` writes the open one, and `Shelf` lists them all |
+| `workspace` | The facade: every intent, the open project, the sheets, and events | `Workspace` | The `Encoder`, the `Output`, the `ProjectLibrary`, the `SquareLibrary`, the names of missing tools. It makes its own parts: `Exporting` runs an export, `Sources` reads the next project and its recording, `Saving` writes the open one, and `Shelf` lists them all |
 | `media` | Reads a recording's facts, makes GIF and MP4 files, runs and stops the tools | `MediaTools` | Tool paths, the cache folder, a function that starts a process |
-| `store` | Projects as JSON files, one each, written whole or not at all. Games come with saved squares | `JsonStore` | The data folder |
+| `store` | Projects as JSON files, one each, and the games in one file, written whole or not at all | `JsonStore`, `GamesFile` | The data folder |
 | `output` | Puts a finished file in Downloads under a free name | `DownloadsOutput` | The Downloads folder |
 | `bridge` | Checks each message from a window and passes it to the workspace; sends sheets back | `Bridge` | `Workspace`, `windows` |
 | `windows` | Opens the main and preview windows, the preview in the clip's shape, and keeps their pages in place. Remembering sizes comes with a later epic | `Windows` | |
 | `folders` | Picks the data, cache and Downloads folders, moved by `GIFMAKER_HOME` | `chooseFolders` | |
-| `recordingProtocol` | Serves the open recording to the pages, in ranges so seeking works. Results come with the preview's Result view | `RecordingProtocol` | A function from an id to the open recording's path |
+| `recordingProtocol` | Serves the open recording to the pages, in ranges so seeking works. Serves results the same way | `RecordingProtocol` | Functions from an id to the open recording's path and to a result's file |
 
-The domain reaches the outside through three interfaces. Each is defined in the lowest module that uses it, and tests pass fakes for them:
+The domain reaches the outside through four interfaces. Each is defined in the lowest module that uses it, and tests pass fakes for them:
 
-- `Encoder`, in `fit`: `probe(path)`, `encode(job, signal)`, `sample(job, signal)`
+- `Encoder`, in `fit`: `probe(path)`, `encode(job, signal)`. A job with `background` runs at low priority
 - `Output`, in `export`: `place(file, folder, name)`
-- `Store`, in `projects`: `listProjects`, `loadProject`, `saveProject`, `removeProject`; games come with saved squares
+- `Store`, in `projects`: `listProjects`, `loadProject`, `saveProject`, `removeProject`
+- `GameStore`, in `squares`: `load`, `save`
 
 ## Class diagram
 
@@ -117,6 +119,8 @@ classDiagram
     +include(id, included)
     +setWidth(id, destination, width)
     +setLoop(id, loop)
+    +setQuality(id, destination, quality)
+    +setShape(id, shape)
     +restore(clips)
   }
   class Clip {
@@ -127,11 +131,17 @@ classDiagram
     +end
     +targets
     +loop
+    +shape
     +included
   }
   class SquareLibrary {
-    +save(game, name, square)
-    +forGame(game)
+    +load()
+    +games()
+    +lastGame()
+    +useGame(name)
+    +squares(game)
+    +save(game, name, square, shape)
+    +remove(game, id)
   }
   class ProjectLibrary {
     +list()
@@ -172,6 +182,19 @@ classDiagram
     +projects()
     +refresh()
   }
+  class Results {
+    +want(recording, clips, selected)
+    +hold()
+    +release()
+    +clear()
+    +of(clip, target)
+    +file(id)
+  }
+  class GameStore {
+    <<interface>>
+    +load()
+    +save(games)
+  }
   class FitSearch {
     +run(recording, clip, target, signal)
   }
@@ -184,7 +207,6 @@ classDiagram
     <<interface>>
     +probe(path)
     +encode(job, signal)
-    +sample(job, signal)
   }
   class Store {
     <<interface>>
@@ -208,6 +230,10 @@ classDiagram
   Saving --> ProjectLibrary
   Shelf --> ProjectLibrary
   Workspace --> SquareLibrary
+  Workspace --> Results
+  Results --> FitSearch
+  SquareLibrary --> GameStore
+  GamesFile ..|> GameStore
   Workspace --> ProjectLibrary
   ProjectLibrary --> Store
   Sources --> Encoder
@@ -235,27 +261,27 @@ classDiagram
 
 A finished file is kept in the cache under a key made from the recording's path, size and change date, the clip, the destination and the settings. The Result view and Export use the same key, so neither repeats the other's work.
 
-One file is encoded at a time, since the tools already use every core. Export goes before a preview result, and a result before estimates.
+One file is encoded at a time, since the tools already use every core. Export goes before the results made in the background.
 
 ## Safety
 
 - Windows run with `contextIsolation` and `sandbox` on and `nodeIntegration` off. The preload script exposes two functions: send an intent, listen for sheets.
 - The bridge knows a fixed list of intents and refuses any other, or one whose values have the wrong type.
-- `recordingProtocol` serves only the open recording, by an id. A page cannot ask for a path.
+- `recordingProtocol` serves only the open recording and the results of its clips, by an id. A page cannot ask for a path.
 - Tools are started with a list of arguments, never a shell command line, so a file name cannot run anything.
 - No module outside `store`, `output` and `media`'s cache writes to disk. None opens a network connection.
 
 ## Patterns used
 
 - **Facade**: `Workspace`, the one thing the shell calls.
-- **Adapter**: `MediaTools`, `JsonStore`, `DownloadsOutput`.
+- **Adapter**: `MediaTools`, `JsonStore`, `GamesFile`, `DownloadsOutput`.
 - **Observer**: the workspace's change events.
 
 Destinations and ladder steps differ only in numbers, so they are table rows and not classes.
 
 ## Known hubs
 
-`Workspace` takes a piece of every feature. Export runs live in `Exporting` and reading the next project in `Sources`, both inside the module, since T-003.17. When it nears 300 lines again, preview results move out first, into a second facade.
+`Workspace` takes a piece of every feature. Export runs live in `Exporting` and reading the next project in `Sources`, both inside the module, since T-003.17. The background work lives in `results`, a module of its own.
 
 ## Departures
 
