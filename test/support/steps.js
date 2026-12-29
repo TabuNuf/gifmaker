@@ -74,5 +74,6 @@ export const openProject = async (page, name) => {
   await page.until(`document.querySelector('.app').offsetParent && document.querySelector('.project-field').value === ${text(name)}`);
 };
 
+// The top bar's Export comes back when the export ends; a destination's own never leaves.
 export const exported = (page, count, ms = 60000) => page.until(
-  `document.querySelectorAll('.status-chip.status-done').length === ${count} && [...document.querySelectorAll('button')].some((each) => each.textContent === 'Export' && each.offsetParent)`, ms);
+  `document.querySelectorAll('.status-chip.status-done').length === ${count} && [...document.querySelectorAll('button')].some((each) => each.textContent === 'Export' && each.offsetParent && !each.closest('.destination'))`, ms);

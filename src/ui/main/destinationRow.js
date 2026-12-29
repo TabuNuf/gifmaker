@@ -1,6 +1,7 @@
-// One site in the clip panel: its limits, ticks, the GIF's quality, the real sizes and what is wrong.
-import { select, tickBox } from '../components/index.js';
+// One site in the clip panel: its limits, ticks, its own export, the GIF's quality, the real sizes and what is wrong.
+import { button, select, tickBox } from '../components/index.js';
 import { formatSize, words } from '../words.js';
+import { canExportClip } from './exportList.js';
 import { pageLine, sizeLine, stepOptions } from './sizeLine.js';
 import { createWidthControl } from './widthControl.js';
 
@@ -42,7 +43,12 @@ export function createDestinationRow(destination, { send, clipId, ladder }) {
     label: words.panel.sound,
     onChange: (on) => send({ type: 'setSound', id: clipId(), destination: destination.id, format: 'mp4', sound: on }),
   });
-  ticks.append(sound);
+  const exportFiles = button({
+    label: words.panel.exportDestination,
+    onClick: () => send({ type: 'startExport', id: clipId(), destination: destination.id }),
+  });
+  exportFiles.setAttribute('aria-label', words.panel.exportTo(words.destinations[destination.id]));
+  ticks.append(sound, exportFiles);
   // Built once, so a list that is open is not rebuilt under the pointer.
   const quality = destination.formats.includes('gif') ? select({
     label: words.sizes.quality,
@@ -60,13 +66,15 @@ export function createDestinationRow(destination, { send, clipId, ladder }) {
 
   return {
     element,
-    update(clip, { hasSound, steamPage }) {
+    update(clip, sheet) {
       const mine = clip.targets.filter((target) => target.destination === destination.id);
       for (const [format, box] of formats) box.input.checked = mine.some((target) => target.format === format);
       const mp4 = mine.find((target) => target.format === 'mp4');
       // A file played back and forth has none.
-      sound.hidden = !mp4 || !hasSound || clip.loop.direction === 'bounce';
+      sound.hidden = !mp4 || !sheet.recording.hasSound || clip.loop.direction === 'bounce';
       sound.input.checked = Boolean(mp4?.sound);
+      exportFiles.hidden = mine.length === 0;
+      exportFiles.disabled = !canExportClip({ targets: mine }, sheet);
       width.update(clip, mine);
       const gif = mine.find((target) => target.format === 'gif');
       if (quality) {
@@ -80,7 +88,7 @@ export function createDestinationRow(destination, { send, clipId, ladder }) {
         // With both ticked, each line says which file it is.
         showLine(line, said && mine.length > 1 ? { ...said, text: words.sizes.named(words.formats[format], said.text) } : said);
       }
-      if (page) showLine(page, pageLine(steamPage));
+      if (page) showLine(page, pageLine(sheet.steamPage));
       const problems = [...new Set(mine.flatMap((target) => target.problems))]
         .map((key) => ['note-warning', words.problems[key]]);
       const narrow = mine.find((target) => target.narrower !== null);

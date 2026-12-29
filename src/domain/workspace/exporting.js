@@ -11,7 +11,7 @@ export class Exporting {
   #onStart;
   #onEnd;
   #run = null;
-  // { open, id, clip, files, total } while an answer is waited for. The id goes up, so no question is taken for another.
+  // { open, id, clip, destination, files, total } while an answer is waited for. The id goes up, so no question is taken for another.
   #question = null;
   #asked = 0;
 
@@ -37,11 +37,12 @@ export class Exporting {
 
   // Runs on the clips as they are now; later edits wait for the next export.
   // `existing` is the answer for files already there: 'overwrite', 'skip', or null to ask.
-  async start(open, { clipId = null, existing = null } = {}) {
+  async start(open, { clipId = null, destination = null, existing = null } = {}) {
     if (!open || this.running) return;
     this.#question = null;
     const run = open.exportRun({
       clipId,
+      destination,
       fitSearch: new FitSearch({ encoder: this.#encoder }),
       output: this.#output,
       onChange: () => this.#moved(),
@@ -52,7 +53,7 @@ export class Exporting {
     if (files > 0 && existing === null) {
       this.#run = null;
       this.#asked += 1;
-      this.#question = { open, id: this.#asked, clip: clipId, files, total: run.rows().length };
+      this.#question = { open, id: this.#asked, clip: clipId, destination, files, total: run.rows().length };
       return this.#onChange();
     }
     open.listRun(run);

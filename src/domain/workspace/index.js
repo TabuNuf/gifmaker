@@ -134,9 +134,9 @@ export class Workspace {
     return this.#switchTo(() => this.#sources.latest(path));
   }
 
-  // One clip by its id, or every ticked one. `existing` answers the question about files already there.
-  async startExport({ id: clipId, existing } = {}) {
-    return this.#exporting.start(this.#open, { clipId, existing });
+  // One clip by its id, or only its files for one destination, or every ticked clip. `existing` answers the question about files already there.
+  async startExport({ id: clipId, destination, existing } = {}) {
+    return this.#exporting.start(this.#open, { clipId, destination, existing });
   }
 
   cancelExport() {

@@ -72,6 +72,26 @@ test('one clip is exported alone, also when it is left out of the full export', 
   assert.deepEqual(placed, ['a/B-x.gif', 'a/A-x.gif']);
 });
 
+test('one destination of a clip is exported alone, and a question about it keeps it', async () => {
+  const there = [];
+  const { workspace, placed, sheet } = setUp({ there });
+  await act(workspace, { type: 'open', path: '/a.mp4' },
+    { type: 'addClip', name: 'A', square, start: 0 },
+    ...[['x', 'gif'], ['x', 'mp4'], ['instagram', 'mp4']].map(([destination, format]) => ({ type: 'setTarget', id: 'clip-1', destination, format, on: true })),
+    { type: 'includeClip', id: 'clip-1', included: false },
+    { type: 'startExport', id: 'clip-1', destination: 'x' });
+  assert.deepEqual([...placed].sort(), ['a/A-x.gif', 'a/A-x.mp4']);
+  assert.equal(sheet().clips[0].targets.length, 3);
+  await act(workspace, { type: 'startExport', id: 'clip-1', destination: 'reddit' });
+  assert.equal(placed.length, 2);
+
+  there.push('a/A-instagram.mp4');
+  await act(workspace, { type: 'startExport', id: 'clip-1', destination: 'instagram' });
+  assert.deepEqual(sheet().exports.question, { id: 1, clip: 'clip-1', destination: 'instagram', files: 1, total: 1 });
+  await act(workspace, { type: 'startExport', id: 'clip-1', destination: 'instagram', existing: 'overwrite' });
+  assert.deepEqual(placed.slice(2), ['a/A-instagram.mp4']);
+});
+
 test('files already there are asked about before any is made, and the answer decides', async () => {
   const there = ['a/A-x.gif'];
   const { workspace, placed, jobs, sheet } = setUp({ there });
@@ -79,7 +99,7 @@ test('files already there are asked about before any is made, and the answer dec
     ...['A', 'B'].map((name) => ({ type: 'addClip', name, square, start: 0 })),
     ...['clip-1', 'clip-2'].map((id) => ({ type: 'setTarget', id, destination: 'x', format: 'gif', on: true })),
     { type: 'startExport' });
-  assert.deepEqual(sheet().exports, { running: false, question: { id: 1, clip: null, files: 1, total: 2 }, rows: [] });
+  assert.deepEqual(sheet().exports, { running: false, question: { id: 1, clip: null, destination: null, files: 1, total: 2 }, rows: [] });
   assert.deepEqual([placed, jobs.length], [[], 0]);
   await act(workspace, { type: 'cancelExport' });
   assert.deepEqual(sheet().exports, { running: false, question: null, rows: [] });
@@ -90,7 +110,7 @@ test('files already there are asked about before any is made, and the answer dec
   assert.equal(sheet().exports.question, null);
 
   await act(workspace, { type: 'startExport', id: 'clip-1' });
-  assert.deepEqual(sheet().exports.question, { id: 3, clip: 'clip-1', files: 1, total: 1 });
+  assert.deepEqual(sheet().exports.question, { id: 3, clip: 'clip-1', destination: null, files: 1, total: 1 });
   await act(workspace, { type: 'startExport', id: 'clip-1', existing: 'overwrite' });
   assert.deepEqual(placed, ['a/B-x.gif', 'a/A-x.gif']);
 

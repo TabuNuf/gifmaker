@@ -8,9 +8,10 @@ export function createExportQuestion({ send }) {
   // The last question shown. A sheet sent before its answer arrived still has it.
   let shown = null;
 
-  function ask({ clip, files, total }) {
+  function ask({ clip, destination, files, total }) {
     let answer = { type: 'cancelExport' };
-    const choose = (existing) => { answer = { type: 'startExport', existing, ...(clip === null ? {} : { id: clip }) }; };
+    const about = { ...(clip === null ? {} : { id: clip }), ...(destination === null ? {} : { destination }) };
+    const choose = (existing) => { answer = { type: 'startExport', existing, ...about }; };
     const asking = confirm({
       message: say.question(files, total),
       yes: say.overwrite,

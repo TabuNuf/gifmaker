@@ -133,6 +133,8 @@ export const words = Object.freeze({
     play: 'Play clip',
     include: 'Include in Export',
     exportClip: 'Export clip',
+    exportDestination: 'Export',
+    exportTo: (destination) => `Export ${destination}`,
     destinations: 'Destinations',
     sound: 'Sound',
     times: (from, to, length) => `${from} to ${to}, ${length}`,

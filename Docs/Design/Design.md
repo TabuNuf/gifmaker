@@ -195,6 +195,7 @@ All values are starting values, to be tuned on Tabu's own recordings. The order 
 
 - One Export button makes every file of every clip. Each clip can be left out with a tick box, "Include in Export".
 - **One clip on its own.** "Export clip" in the clip panel makes only the selected clip's files, whether or not it is ticked for the full export. It waits while another export runs, and its files take the place of the last export in the list.
+- **One destination on its own.** Each destination with a ticked file has an Export button beside its ticks. It makes only the selected clip's files for that site, by the same rules as Export clip.
 - Files go to `Downloads/<project name>/`, named `<clip>-<destination>.gif` or `.mp4`. Two clips with the same name in one export are told apart by a number.
 - **Files that are already there.** When an export would make files whose names are already in the folder, it asks once, before anything is made: overwrite them, skip them, or cancel. Skip makes only the missing files and lists the others as skipped. An old file is replaced only when its new one is finished, so a failed or cancelled export leaves it. A name counts, not what is in the file: an edited clip asks too.
 - A list shows each file as waiting, working, done with its size, or failed with the reason. One failure does not stop the others.
@@ -222,6 +223,7 @@ Changes save by themselves. Deleting a project never touches the recording or ex
 
 ## Changelog
 
+- 2026-12-29: one destination of a clip can be exported on its own, asked by Tabu.
 - 2026-12-29: Shift keeps a free square's proportions while it is resized, asked by Tabu.
 - 2026-12-29: exporting files that are already there asks to overwrite or skip them, in place of always adding a number, asked by Tabu.
 - 2026-12-29: a clip can be exported on its own from the clip panel, asked by Tabu.

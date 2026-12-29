@@ -73,7 +73,7 @@ export function createClipPanel({ send }) {
       loop.update(clip);
       include.input.checked = clip.included;
       exportClip.disabled = !canExportClip(clip, sheet);
-      for (const row of rows) row.update(clip, { hasSound: sheet.recording.hasSound, steamPage: sheet.steamPage });
+      for (const row of rows) row.update(clip, sheet);
     },
   };
 }
