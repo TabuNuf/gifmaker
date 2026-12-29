@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { describe, loopCount, makeVideo, realMedia } from '../support/realMedia.js';
 import { startApp } from '../support/runningApp.js';
 import { scratchFolder } from '../support/scratch.js';
-import { choose, click, draw, exported, openRecording, rect, scrub, shown } from '../support/steps.js';
+import { choose, click, draw, exported, openRecording, rect, scrub, shown, tick } from '../support/steps.js';
 
 test('one recording becomes a GIF and MP4s, with and without sound, inside their limits', async (t) => {
   const home = await scratchFolder(t);
@@ -27,14 +27,14 @@ test('one recording becomes a GIF and MP4s, with and without sound, inside their
   await scrub(page, 4);
   await page.key('o', { code: 'KeyO' });
   await page.until("document.querySelector('.clip-panel').textContent.includes('2.00 s') || document.querySelector('.clip-panel').textContent.includes('2.0 s')");
-  await click(page, 'GIF', 'Steam store page');
-  await click(page, 'MP4', 'Mastodon');
+  await tick(page, 'GIF', 'Steam store page');
+  await tick(page, 'MP4', 'Mastodon');
 
   // The first square covers the picture, so the next one needs New clip.
   await scrub(page, 6);
   await click(page, 'New clip');
   await draw(page, [0.3, 0.1], [0.6, 0.9], 'Boss');
-  await click(page, 'MP4', 'Instagram Reel');
+  await tick(page, 'MP4', 'Instagram Reel');
 
   await click(page, 'Export');
   await page.until("[...document.querySelectorAll('.status-chip')].filter((chip) => chip.textContent === 'Done').length === 3", 60000);
@@ -100,8 +100,8 @@ test('a clip is trimmed on a zoomed timeline, narrowed, played back and forth an
   await page.drag(at(from), at(from - near.width / 5), at(from - (near.width * 2) / 5));
   await page.until("/, [23]\\.\\d+ s/.test(document.querySelector('.name-line + .dim').textContent)");
 
-  await click(page, 'GIF', 'Anywhere');
-  await click(page, 'MP4', 'Anywhere');
+  await tick(page, 'GIF', 'Anywhere');
+  await tick(page, 'MP4', 'Anywhere');
   await page.until("[...document.querySelectorAll('.width-size')].some((each) => each.offsetParent)");
   const { sizes: [full] } = await shown(page);
   await click(page, '50%', 'Anywhere');

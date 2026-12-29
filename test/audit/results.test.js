@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { describe, makeVideo, realMedia } from '../support/realMedia.js';
 import { startApp } from '../support/runningApp.js';
 import { scratchFolder } from '../support/scratch.js';
-import { choose, click, exported, openRecording, scrub, shown } from '../support/steps.js';
+import { choose, click, exported, openRecording, scrub, shown, tick } from '../support/steps.js';
 
 // What the row of a destination says of its file, once it is made.
 const sizeOf = async (page, destination) => {
@@ -37,7 +37,7 @@ test('a shape becomes a cover whose real size and file are seen first, and its s
   await click(page, 'itch.io cover');
   await clipCount(page, 1);
   assert.equal((await shown(page)).clip, 'itch.io cover');
-  await click(page, 'GIF', 'itch.io cover');
+  await tick(page, 'GIF', 'itch.io cover');
   const automatic = await sizeOf(page, 'itch.io cover');
   assert.match(automatic, /^[\d.]+( kB)? of 3 MB, \d+ fps, quality \d+$/);
   await chooseQuality(page, 'itch.io cover', 12);

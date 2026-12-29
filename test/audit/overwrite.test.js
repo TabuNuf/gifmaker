@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { makeVideo, realMedia } from '../support/realMedia.js';
 import { startApp } from '../support/runningApp.js';
 import { scratchFolder } from '../support/scratch.js';
-import { click, draw, exported, openRecording, shown } from '../support/steps.js';
+import { click, draw, exported, openRecording, shown, tick } from '../support/steps.js';
 
 const QUESTION = "document.querySelector('dialog[open] p')?.textContent";
 
@@ -21,14 +21,14 @@ test('files already in Downloads are asked about, then left, skipped or overwrit
   const jump = join(folder, 'Jump-x.gif');
   await openRecording(page, path);
   await draw(page, [0.1, 0.1], [0.5, 0.5], 'Jump');
-  await click(page, 'GIF', 'X');
+  await tick(page, 'GIF', 'X');
   await click(page, 'Export');
   await exported(page, 1);
   await writeFile(jump, 'old');
 
   await click(page, 'New clip');
   await draw(page, [0.4, 0.4], [0.9, 0.9], 'Hit');
-  await click(page, 'GIF', 'X');
+  await tick(page, 'GIF', 'X');
   await click(page, 'Export');
   await page.until(`${QUESTION} === '1 of 2 files is already in Downloads. Overwrite it, or skip it?'`);
 

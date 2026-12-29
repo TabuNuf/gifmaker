@@ -1,4 +1,4 @@
-// One site in the clip panel: its limits, ticks, its own export, the GIF's quality, the real sizes and what is wrong.
+// One site the clip goes to, hidden while it does not: its limits, ticks, its own export, the GIF's quality, the real sizes and what is wrong.
 import { button, select, tickBox } from '../components/index.js';
 import { formatSize, words } from '../words.js';
 import { canExportClip } from './exportList.js';
@@ -24,11 +24,23 @@ export function limitText({ formats, bytes }) {
   return formats.map((format) => words.panel.formatUpTo(words.formats[format], formatSize(bytes[format]))).join(', ');
 }
 
-// `clipId()` names the clip the ticks belong to.
-export function createDestinationRow(destination, { send, clipId, ladder }) {
+// `clipId()` names the clip the ticks belong to. `onRemove` is told when the site is taken off it.
+export function createDestinationRow(destination, { send, clipId, ladder, onRemove }) {
   const element = document.createElement('li');
   element.className = 'destination';
-  make('span', 'destination-name', element).textContent = words.destinations[destination.id];
+  const head = make('div', 'destination-head', element);
+  make('span', 'destination-name', head).textContent = words.destinations[destination.id];
+  const remove = button({
+    label: words.panel.removeDestination,
+    onClick() {
+      for (const [format, box] of formats) {
+        if (box.input.checked) send({ type: 'setTarget', id: clipId(), destination: destination.id, format, on: false });
+      }
+      onRemove();
+    },
+  });
+  remove.setAttribute('aria-label', words.panel.removeFrom(words.destinations[destination.id]));
+  head.append(remove);
   make('span', 'dim', element).textContent = words.panel.width(destination.width, limitText(destination));
   const ticks = make('div', 'destination-ticks', element);
   const formats = destination.formats.map((format) => {
@@ -68,12 +80,16 @@ export function createDestinationRow(destination, { send, clipId, ladder }) {
     element,
     update(clip, sheet) {
       const mine = clip.targets.filter((target) => target.destination === destination.id);
-      for (const [format, box] of formats) box.input.checked = mine.some((target) => target.format === format);
+      element.hidden = mine.length === 0;
+      for (const [format, box] of formats) {
+        box.input.checked = mine.some((target) => target.format === format);
+        // The last one stays: Remove is what takes the site off.
+        box.input.disabled = box.input.checked && mine.length === 1;
+      }
       const mp4 = mine.find((target) => target.format === 'mp4');
       // A file played back and forth has none.
       sound.hidden = !mp4 || !sheet.recording.hasSound || clip.loop.direction === 'bounce';
       sound.input.checked = Boolean(mp4?.sound);
-      exportFiles.hidden = mine.length === 0;
       exportFiles.disabled = !canExportClip({ targets: mine }, sheet);
       width.update(clip, mine);
       const gif = mine.find((target) => target.format === 'gif');

@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { makeVideo, realMedia } from '../support/realMedia.js';
 import { startApp } from '../support/runningApp.js';
 import { scratchFolder } from '../support/scratch.js';
-import { click, draw, exported, openProject, openRecording, rect } from '../support/steps.js';
+import { click, draw, exported, openProject, openRecording, rect, tick } from '../support/steps.js';
 
 const near = (actual, wanted, what) => assert.ok(Math.abs(actual - wanted) <= 1, `${what}: ${actual} is not ${wanted}`);
 
@@ -43,7 +43,7 @@ test('the lines between the areas resize them, within the window, and the sizes 
   await pull('timeline', 0, -80);
   near((await rect(page, '.timeline-area')).height, usual + 80, 'timeline');
 
-  await click(page, 'GIF', 'Anywhere');
+  await tick(page, 'GIF', 'Anywhere');
   await click(page, 'Export clip');
   await exported(page, 1);
   const before = (await rect(page, '.export-list')).height;

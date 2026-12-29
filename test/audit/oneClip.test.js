@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { makeVideo, realMedia } from '../support/realMedia.js';
 import { startApp } from '../support/runningApp.js';
 import { scratchFolder } from '../support/scratch.js';
-import { click, draw, exported, openRecording, shown } from '../support/steps.js';
+import { click, draw, exported, openRecording, shown, tick } from '../support/steps.js';
 
 const BUTTON = "[...document.querySelectorAll('.clip-panel button')].find((each) => each.textContent === 'Export clip')";
 
@@ -20,11 +20,11 @@ test('Export clip makes the selected clip alone, though it is left out of the fu
   await openRecording(page, path);
   await draw(page, [0.1, 0.1], [0.5, 0.5], 'Jump');
   await page.until(`${BUTTON}.disabled`);
-  await click(page, 'GIF', 'X');
+  await tick(page, 'GIF', 'X');
   await page.until(`!${BUTTON}.disabled`);
   await click(page, 'New clip');
   await draw(page, [0.4, 0.4], [0.9, 0.9], 'Hit');
-  await click(page, 'GIF', 'X');
+  await tick(page, 'GIF', 'X');
   await click(page, 'Include in Export');
   await page.until(`!${BUTTON}.disabled`);
 

@@ -1,6 +1,7 @@
 // The selected clip: its name, times, its own export and the tick for the full one, loop and where it goes.
 import { button, textField, tickBox } from '../components/index.js';
 import { words } from '../words.js';
+import { createDestinationAdder } from './destinationAdder.js';
 import { createDestinationRow } from './destinationRow.js';
 import { canExportClip } from './exportList.js';
 import { createFreeSize } from './freeSize.js';
@@ -44,6 +45,8 @@ export function createClipPanel({ send }) {
   body.append(nameLine, times, exportLine, shape.element, freeSize.element, loop.element);
   make('h2', '', body).textContent = words.panel.destinations;
   const list = make('ul', 'destinations', body);
+  const adder = createDestinationAdder({ send, clipId: () => clip.id });
+  body.append(adder.element);
   let rows = null;
 
   return {
@@ -51,7 +54,7 @@ export function createClipPanel({ send }) {
     update(sheet) {
       // The table of sites never changes, so its rows are built once.
       rows ??= sheet.destinations.map((destination) => {
-        const row = createDestinationRow(destination, { send, clipId: () => clip.id, ladder: sheet.ladder });
+        const row = createDestinationRow(destination, { send, clipId: () => clip.id, ladder: sheet.ladder, onRemove: adder.focus });
         list.append(row.element);
         return row;
       });
@@ -74,6 +77,7 @@ export function createClipPanel({ send }) {
       include.input.checked = clip.included;
       exportClip.disabled = !canExportClip(clip, sheet);
       for (const row of rows) row.update(clip, sheet);
+      adder.update(clip, sheet);
     },
   };
 }

@@ -128,6 +128,9 @@ Each clip has its own loop, set in the clip panel:
 
 A clip can have several destinations, and each makes its own file. Tabu picks GIF, MP4 or both per destination, where the site takes both. GIF is preselected, except where the table says MP4 first.
 
+- **Added one by one.** A new clip has none, and the clip panel shows only the ones it has. The Add destination list under them holds the rest. Adding one ticks its preselected format.
+- **Remove** takes a destination off the clip, with its width and quality. The last ticked format cannot be unticked, so a destination on a clip always makes a file. No question is asked, since adding it again takes a moment.
+
 | Destination | Shape | Width | Limit per file | Other limits | Formats | Source |
 |---|---|---|---|---|---|---|
 | Steam store page, About This | Free, 16:9 offered | 1170 | 5 MB | 12 s; 15 MB for all screenshots and GIFs on the page | GIF, MP4 | [Steam: assets](https://partner.steamgames.com/doc/store/page/assets), [Steam: description](https://partner.steamgames.com/doc/store/page/description) |
@@ -226,6 +229,7 @@ Changes save by themselves. Deleting a project never touches the recording or ex
 
 ## Changelog
 
+- 2026-12-29: a clip's destinations are added one by one, in place of every site always being shown, asked by Tabu.
 - 2026-12-29: the lines between the window's areas can be dragged, and the sizes are kept, asked by Tabu.
 - 2026-12-29: one destination of a clip can be exported on its own, asked by Tabu.
 - 2026-12-29: Shift keeps a free square's proportions while it is resized, asked by Tabu.

@@ -8,7 +8,7 @@ import { promisify } from 'node:util';
 import { makeVideo, realMedia } from '../support/realMedia.js';
 import { startApp } from '../support/runningApp.js';
 import { scratchFolder } from '../support/scratch.js';
-import { choose, click, draw, exported, openProject, openRecording, projects, scrub, shown } from '../support/steps.js';
+import { choose, click, draw, exported, openProject, openRecording, projects, scrub, shown, tick } from '../support/steps.js';
 
 const inDownloads = (home) => readdir(join(home, 'Downloads'), { recursive: true }).catch(() => []);
 const selectClip = async (page, name) => {
@@ -25,7 +25,7 @@ test('a project comes back after a restart, exports again, and a second one leav
   await openRecording(first.page, video);
   await scrub(first.page, 3);
   await draw(first.page, [0.1, 0.1], [0.7, 0.7], 'Jump');
-  await click(first.page, 'GIF', 'Anywhere');
+  await tick(first.page, 'GIF', 'Anywhere');
   await click(first.page, 'Export');
   await exported(first.page, 1);
   await choose(first.page, 'Direction', 'Back and forth');
@@ -142,8 +142,8 @@ test('quitting while an export runs closes the app and leaves nothing half made'
   await scrub(first.page, 14);
   await first.page.key('o', { code: 'KeyO' });
   await first.page.until("document.querySelector('.name-line + .dim').textContent.includes('to 0:14')");
-  await click(first.page, 'MP4', 'X');
-  await click(first.page, 'GIF', 'X');
+  await tick(first.page, 'MP4', 'X');
+  await tick(first.page, 'GIF', 'X');
   await click(first.page, 'Export');
   const running = () => promisify(execFile)('pgrep', ['-f', home]).then(({ stdout }) => stdout.trim().split('\n'), () => []);
   const started = async () => (await readdir(join(home, 'cache', 'results')).catch(() => [])).some((name) => name.startsWith('working-'));

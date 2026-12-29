@@ -11,6 +11,22 @@ export const click = (page, words, within) => page.run(`(() => {
   found.click();
 })()`);
 
+// Adds the site to the clip when it is not there yet, then ticks the format unless adding did.
+export async function tick(page, format, site) {
+  const row = `[...document.querySelectorAll('.destination')].find((each) => each.offsetParent && each.querySelector('.destination-name').textContent === ${text(site)})`;
+  const box = `[...${row}.querySelectorAll('.tick-box')].find((each) => each.textContent === ${text(format)}).querySelector('input')`;
+  if (!(await page.run(`Boolean(${row})`))) await addDestination(page, site);
+  await page.until(`Boolean(${row})`);
+  if (!(await page.run(`${box}.checked`))) await click(page, format, site);
+  await page.until(`${row} && ${box}.checked`);
+}
+
+export const addDestination = (page, site) => page.run(`(() => {
+  const list = document.querySelector('.add-destination select');
+  list.value = [...list.options].find((each) => each.textContent === ${text(site)}).value;
+  list.dispatchEvent(new Event('change', { bubbles: true }));
+})()`);
+
 // Shares of the picture, from one corner to the other.
 export async function draw(page, from, to, name) {
   const box = await rect(page, '.picture-box');

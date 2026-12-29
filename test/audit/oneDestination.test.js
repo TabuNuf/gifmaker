@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { makeVideo, realMedia } from '../support/realMedia.js';
 import { startApp } from '../support/runningApp.js';
 import { scratchFolder } from '../support/scratch.js';
-import { click, draw, exported, openRecording, shown } from '../support/steps.js';
+import { click, draw, exported, openRecording, shown, tick } from '../support/steps.js';
 
 const BUTTONS = "[...document.querySelectorAll('.destination-ticks button')].filter((each) => each.offsetParent)";
 const QUESTION = "document.querySelector('dialog[open] p')";
@@ -22,9 +22,9 @@ test('Export on a destination makes its files alone, and asks before it replaces
   await openRecording(page, path);
   await draw(page, [0.1, 0.1], [0.5, 0.5], 'Jump');
   assert.equal(await page.run(`${BUTTONS}.length`), 0);
-  await click(page, 'GIF', 'Steam event');
-  await click(page, 'GIF', 'X');
-  await click(page, 'MP4', 'X');
+  await tick(page, 'GIF', 'Steam event');
+  await tick(page, 'GIF', 'X');
+  await tick(page, 'MP4', 'X');
   await page.until(`${BUTTONS}.length === 2 && ${BUTTONS}.every((each) => !each.disabled)`);
 
   // For a look at the screen: a folder to put the pictures in.
