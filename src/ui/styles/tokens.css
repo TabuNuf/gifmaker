@@ -1,0 +1,66 @@
+/* The palette holds every literal colour. Roles point at it; light-dark() gives a role its two themes. */
+:root {
+  --white: #ffffff;
+  --black: #000000;
+  --black-60: #00000099;
+  --gray-50: #f5f6f8;
+  --gray-100: #eceef1;
+  --gray-200: #dfe2e7;
+  --gray-300: #c3c8d0;
+  --gray-400: #a3aab5;
+  --gray-500: #737b87;
+  --gray-600: #545b66;
+  --gray-700: #3d434d;
+  --gray-800: #2a2e36;
+  --gray-850: #22252c;
+  --gray-900: #191b20;
+  --gray-950: #101114;
+  --blue-700: #1b57c4;
+  --blue-300: #8ab8ff;
+  --blue-100: #dbe7fc;
+  --blue-900: #1d2f4f;
+  --amber-800: #7d4a00;
+  --amber-300: #f2bd66;
+  --red-700: #ac231c;
+  --red-300: #ff9f95;
+  --green-800: #176330;
+  --green-300: #82d89c;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --control-height: 28px;
+  --radius: 6px;
+  --font-size: 13px;
+  --font-small: 12px;
+  --thumb: 14px;
+}
+
+/* Roles: the only colours other files use. */
+:root,
+.theme-light,
+.theme-dark {
+  color-scheme: light dark;
+  --color-page: light-dark(var(--gray-50), var(--gray-900));
+  --color-panel: light-dark(var(--white), var(--gray-850));
+  --color-raised: light-dark(var(--gray-100), var(--gray-800));
+  --color-hover: light-dark(var(--gray-200), var(--gray-700));
+  --color-line: light-dark(var(--gray-300), var(--gray-700));
+  --color-edge: light-dark(var(--gray-500), var(--gray-500));
+  --color-text: light-dark(var(--gray-900), var(--gray-100));
+  --color-text-dim: light-dark(var(--gray-600), var(--gray-400));
+  --color-accent: light-dark(var(--blue-700), var(--blue-300));
+  --color-on-accent: light-dark(var(--white), var(--gray-950));
+  --color-selected: light-dark(var(--blue-100), var(--blue-900));
+  --color-warning: light-dark(var(--amber-800), var(--amber-300));
+  --color-failure: light-dark(var(--red-700), var(--red-300));
+  --color-done: light-dark(var(--green-800), var(--green-300));
+  --color-video: var(--black);
+  --color-shade: var(--black-60);
+  --color-handle: var(--white);
+}
+
+.theme-light { color-scheme: light; }
+.theme-dark { color-scheme: dark; }

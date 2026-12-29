@@ -1,0 +1,13 @@
+/* The gallery: light and dark side by side. */
+body { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; }
+.gallery-theme { padding: var(--space-4); background: var(--color-page); color: var(--color-text); }
+.gallery-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-line);
+}
+.gallery-row h2 { width: 100%; margin: 0; font-size: var(--font-size); }
+.gallery-row .slider { width: 160px; }

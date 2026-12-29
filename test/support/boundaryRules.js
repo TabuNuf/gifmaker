@@ -68,6 +68,8 @@ function importProblem(path, specifier) {
   if (allowed && !allowed.includes(to.module)) return `${name} may not import ${to.tier}/${to.module}`;
   if (from && from.tier === to.tier) {
     if (SEALED.includes(to.tier)) return `modules of ${to.tier} never import each other`;
+    // The pages' word table is a module of one file.
+    if (target === 'src/ui/words.js') return null;
     if (to.tier === 'domain'
       && !(DOMAIN_ORDER.indexOf(to.module) < DOMAIN_ORDER.indexOf(from.module))) {
       return `domain/${from.module} may not import domain/${to.module}: it is not lower`;
