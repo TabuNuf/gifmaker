@@ -127,6 +127,9 @@ body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 .timeline::-webkit-scrollbar { width: var(--scrollbar); }
 .timeline::-webkit-scrollbar-thumb { border-radius: 5px; background: var(--color-edge); }
 .timeline-content { position: relative; min-height: 100%; touch-action: none; }
+.timeline-content.pannable { cursor: grab; }
+.timeline-content.pulling, .timeline-content.pulling * { cursor: grabbing; }
+.pannable .ruler, .pannable .row-lead { cursor: auto; }
 .timeline-row {
   display: grid;
   grid-template-columns: var(--lead) minmax(0, 1fr);

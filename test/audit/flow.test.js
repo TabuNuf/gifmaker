@@ -68,6 +68,20 @@ test('a clip is trimmed on a zoomed timeline, narrowed, played back and forth an
   const near = await rect(page, '.bar');
   assert.ok(near.width > 4 * whole.width, `${whole.width} to ${near.width}`);
 
+  // Empty space under the row pulls the timeline along and leaves the playhead. A click there moves it.
+  const time = "document.querySelector('.transport .time').textContent";
+  const before = await page.run(time);
+  const empty = near.y + near.height + 20;
+  const x = near.x + near.width / 2;
+  await page.drag([x, empty], [x + 40, empty], [x + 80, empty]);
+  const pulled = await rect(page, '.bar');
+  assert.ok(Math.abs(pulled.x - near.x - 80) < 2, `${near.x} to ${pulled.x}`);
+  assert.equal(await page.run(time), before);
+  await page.drag([x + 80, empty], [x + 40, empty], [x, empty]);
+  assert.ok(Math.abs((await rect(page, '.bar')).x - near.x) < 2);
+  await page.drag([x, empty]);
+  await page.until(`${time} !== ${JSON.stringify(before)}`);
+
   // 5 seconds long, so three fifths of the bar is 3 seconds.
   const grip = await rect(page, '.grip-end');
   const at = (x) => [x, grip.y + grip.height / 2];

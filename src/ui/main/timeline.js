@@ -53,6 +53,7 @@ export function createTimeline({ send, seek, time }) {
 
   function mark() {
     if (!sheet?.recording) return;
+    content.classList.toggle('pannable', !zoom.widest());
     const view = zoom.view();
     const step = tickStep(view.span, scale.clientWidth);
     const fine = step < 1;
@@ -102,6 +103,11 @@ export function createTimeline({ send, seek, time }) {
     event.preventDefault();
     document.activeElement?.blur();
     const bar = event.target.closest('.bar');
+    // Empty space under the ruler pulls a zoomed timeline along. A click there places the playhead.
+    if (!bar && !zoom.widest() && !event.target.closest('.ruler')) {
+      drag = { part: 'view', x: event.clientX, from: zoom.view().from, pointer: event.pointerId };
+      return;
+    }
     if (!bar) {
       drag = { part: 'playhead', pointer: event.pointerId };
       content.setPointerCapture(event.pointerId);
@@ -116,6 +122,7 @@ export function createTimeline({ send, seek, time }) {
   content.addEventListener('pointermove', (event) => {
     if (!drag) return;
     if (drag.part === 'playhead') return seek(at(event));
+    if (drag.part === 'view') return pull(event);
     // Capture waits for a real drag, so that a double click still reaches the bar.
     if (!drag.times) {
       if (Math.abs(event.clientX - drag.x) < 3) return;
@@ -128,11 +135,27 @@ export function createTimeline({ send, seek, time }) {
     frame ||= requestAnimationFrame(sendDrag);
   });
 
+  // The time taken hold of stays under the pointer.
+  function pull(event) {
+    if (!drag.pulled) {
+      if (Math.abs(event.clientX - drag.x) < 3) return;
+      drag.pulled = true;
+      content.setPointerCapture(drag.pointer);
+      content.classList.add('pulling');
+    }
+    const { from, span } = zoom.view();
+    zoom.pan(drag.from - ((event.clientX - drag.x) / scale.clientWidth) * span - from);
+  }
+
   const finish = () => {
     sendDrag();
     drag = null;
+    content.classList.remove('pulling');
   };
-  content.addEventListener('pointerup', finish);
+  content.addEventListener('pointerup', (event) => {
+    if (drag?.part === 'view' && !drag.pulled) seek(at(event));
+    finish();
+  });
   content.addEventListener('pointercancel', finish);
   content.addEventListener('dblclick', (event) => {
     const row = event.target.closest('.bar, .clip-name')?.closest('.timeline-row');

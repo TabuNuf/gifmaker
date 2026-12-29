@@ -92,7 +92,7 @@ The main window is checked at 1000×650, 1280×800, 1920×1080 and 2560×1440. W
 
 - The timeline has one named bar per clip, each on its own row, under a heading that counts the clips. Clips may overlap in time.
 - **Zoom.** It starts by showing the whole recording and zooms in until 2 seconds fill it *(starting value)*. Pinch, or Cmd with the wheel, zooms around the pointer; the plus and minus buttons zoom around the playhead. Whole shows the full recording, and Clip fits the selected clip with room on both sides.
-- Scrolling sideways moves along a zoomed timeline. The slider under the video always covers the whole recording.
+- Scrolling sideways, or dragging empty space under the ruler, moves along a zoomed timeline. A click there places the playhead, and dragging the ruler moves the playhead. The slider under the video always covers the whole recording.
 - While the video plays or is stepped, the timeline follows the playhead. It stays still while something is dragged.
 - When a new clip's bar would be under 60 pixels wide, the timeline zooms to that clip. *(starting value)*
 - Drag a bar to move the clip, or drag its ends to change when it starts and stops. The length shows in seconds.
@@ -219,6 +219,7 @@ Changes save by themselves. Deleting a project never touches the recording or ex
 
 ## Changelog
 
+- 2026-12-29: a zoomed timeline is pulled along by its empty space, from Tabu's first use of version one.
 - 2026-12-29, EPIC-003: the preview window's opening size, play on a finished preview, and names still being typed when the app closes, from the audit of the whole flow.
 - 2026-12-29: first version, from the interview with Tabu.
 - 2026-12-29: Bluesky, Mastodon, Instagram and Facebook added as destinations, with MP4 first where the network turns a GIF into video; the ready-made shapes named.

@@ -46,6 +46,7 @@ export function createTimelineZoom({ time, count, selected, onChange }) {
     element,
     refresh,
     view: () => view,
+    widest: () => zoomLimits(view, seconds).widest,
     open(length) {
       seconds = length;
       view = whole(length);
