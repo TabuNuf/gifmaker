@@ -16,7 +16,7 @@ const ROOT = { may: ['domain', 'adapters', 'shell'], node: true, electron: true 
 const ROOT_FILE = 'src/main.js';
 // Low to high: a domain module imports only those before it.
 const DOMAIN_ORDER = [
-  'geometry', 'recording', 'destinations', 'clips', 'squares', 'fit', 'export', 'projects', 'workspace',
+  'geometry', 'recording', 'destinations', 'clips', 'squares', 'fit', 'export', 'results', 'projects', 'workspace',
 ];
 // Tiers whose modules never import each other.
 const SEALED = ['adapters', 'shell'];
