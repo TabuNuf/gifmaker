@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ClipList, playedSeconds, tooLongToBounce } from '../src/domain/clips/index.js';
+import { ClipList, QUALITY_STEPS, playedSeconds, tooLongToBounce } from '../src/domain/clips/index.js';
 
 const recording = { path: '/r/boss.mp4', width: 1920, height: 1080, seconds: 20, framesPerSecond: 60, hasSound: true };
 const square = { x: 0.1, y: 0.1, width: 0.5, height: 0.5 };
@@ -67,9 +67,9 @@ test('targets take formats and sound ticks from the row', () => {
     { destination: 'x', format: 'mp4', sound: false },
   ]);
   assert.deepEqual(targets, [
-    { destination: 'x', format: 'gif', sound: false, width: null },
-    { destination: 'x', format: 'mp4', sound: false, width: null },
-    { destination: 'mastodon', format: 'mp4', sound: false, width: null },
+    { destination: 'x', format: 'gif', sound: false, width: null, quality: null },
+    { destination: 'x', format: 'mp4', sound: false, width: null, quality: null },
+    { destination: 'mastodon', format: 'mp4', sound: false, width: null, quality: null },
   ]);
   assert.equal(list.setTargets(id, [{ destination: 'x', format: 'mp4' }]).targets[0].sound, true);
   assert.throws(() => list.setTargets(id, [{ destination: 'instagram', format: 'gif' }]), { key: 'clips.format' });
@@ -95,6 +95,33 @@ test('a width is even, at least 64, shared by a destination and dropped at the f
   assert.throws(() => list.setWidth(id, 'x', NaN), { key: 'clips.width' });
 });
 
+test('a quality is a step chosen for a GIF, kept through other ticks, copies and saving', () => {
+  const [list, id] = listWithOne();
+  const qualities = (clip = list.clips()[0]) => clip.targets.map(({ quality }) => quality);
+  list.setTargets(id, [{ destination: 'x', format: 'gif' }, { destination: 'x', format: 'mp4' }, { destination: 'anywhere', format: 'gif' }]);
+  assert.deepEqual(qualities(list.setQuality(id, 'x', 3)), [3, null, null]);
+  list.setTargets(id, [...list.clips()[0].targets, { destination: 'mastodon', format: 'gif' }]);
+  assert.deepEqual(qualities(), [3, null, null, null]);
+  assert.deepEqual(qualities(list.duplicate(id)), [3, null, null, null]);
+  const again = new ClipList(recording);
+  again.restore(JSON.parse(JSON.stringify(list.clips())));
+  assert.deepEqual(qualities(again.clips()[0]), [3, null, null, null]);
+  assert.equal(list.setQuality(id, 'x', QUALITY_STEPS).targets[0].quality, 12);
+  assert.equal(list.setQuality(id, 'x', null).targets[0].quality, null);
+  for (const quality of [0, 13, 1.5, '3', undefined]) {
+    assert.throws(() => list.setQuality(id, 'x', quality), { key: 'clips.quality' }, String(quality));
+  }
+});
+
+test('a bad saved quality, and any on an MP4, is Automatic', () => {
+  const [list, id] = listWithOne();
+  const [good] = list.clips();
+  const again = new ClipList(recording);
+  again.restore([{ ...good, targets: [{ destination: 'x', format: 'gif', quality: 99 },
+    { destination: 'x', format: 'mp4', quality: 3 }, { destination: 'anywhere', format: 'gif', quality: 'best' }] }]);
+  assert.deepEqual(again.clips()[0].targets.map(({ quality }) => quality), [null, null, null]);
+});
+
 test('a loop starts at forever and forward, takes only its own values and is copied', () => {
   const [list, id] = listWithOne();
   assert.deepEqual(list.clips()[0].loop, { plays: 0, direction: 'forward' });
@@ -114,7 +141,7 @@ test('a loop starts at forever and forward, takes only its own values and is cop
 
 test('unknown ids are refused and callers cannot change the list', () => {
   const [list, id] = listWithOne();
-  for (const command of ['rename', 'move', 'trim', 'reshape', 'duplicate', 'remove', 'setTargets', 'setWidth', 'setLoop', 'include']) {
+  for (const command of ['rename', 'move', 'trim', 'reshape', 'duplicate', 'remove', 'setTargets', 'setWidth', 'setQuality', 'setLoop', 'include']) {
     assert.throws(() => list[command]('nothing', 1, 2), { name: 'RangeError', key: 'clips.unknown' }, command);
   }
   const clip = list.clips()[0];
@@ -156,6 +183,6 @@ test('a broken saved clip is left out alone, and a broken target or loop leaves 
   assert.deepEqual(again.clips().map((clip) => clip.id), [id, 'clip-5']);
   const [, kept] = again.clips();
   assert.deepEqual([kept.end, kept.loop, kept.included], [20, { plays: 0, direction: 'forward' }, true]);
-  assert.deepEqual(kept.targets, [{ destination: 'x', format: 'gif', sound: false, width: null }]);
+  assert.deepEqual(kept.targets, [{ destination: 'x', format: 'gif', sound: false, width: null, quality: null }]);
   assert.equal(again.add('next', square, 0).id, 'clip-10');
 });

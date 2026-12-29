@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { QUALITY_STEPS } from '../src/domain/clips/index.js';
 import { FitSearch, ladder } from '../src/domain/fit/index.js';
 
 const recording = { path: '/r/boss.mp4', width: 1920, height: 1080, seconds: 60, framesPerSecond: 120, hasSound: true };
@@ -36,9 +37,32 @@ test('the best fitting GIF step is found for each of the 12 positions in at most
     assert.ok(jobs.length <= 4, `step ${best}: ${jobs.length}`);
     assert.equal(result.fits, true);
     assert.equal(result.bytes, GOAL - best);
+    assert.equal(result.step, best + 1);
     assert.deepEqual(result.settings, { framesPerSecond: ladder[best].framesPerSecond, quality: ladder[best].quality });
     assert.ok(result.file);
   }
+});
+
+test('a quality by hand is one encode at its step, and fits up to the whole limit', async () => {
+  assert.equal(ladder.length, QUALITY_STEPS);
+  const limit = 10_000_000;
+  for (const quality of [1, 3, 8, 12]) {
+    const { jobs, search } = fake(() => limit);
+    const result = await search.run({ recording, clip, target: { ...gif, quality } });
+    assert.equal(jobs.length, 1);
+    assert.equal(stepOf(jobs[0]), quality - 1);
+    assert.deepEqual([result.fits, result.step, result.bytes, result.file], [true, quality, limit, 'file-1']);
+  }
+  const over = fake(() => limit + 1);
+  assert.deepEqual(await over.search.run({ recording, clip, target: { ...gif, quality: 3 } }),
+    { fits: false, file: 'file-1', bytes: limit + 1, limit, step: 3 });
+});
+
+test('a frame limit still blocks a quality by hand', async () => {
+  const { jobs, search } = fake(() => 1);
+  const result = await search.run({ recording, clip: { ...clip, end: 20 }, target: { destination: 'x', format: 'gif', quality: 1 } });
+  assert.deepEqual(result, { fits: false, bytes: null, limit: 15_000_000, step: 1 });
+  assert.equal(jobs.length, 0);
 });
 
 test('a GIF job carries the crop, times and size', async () => {

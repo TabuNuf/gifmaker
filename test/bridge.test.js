@@ -71,6 +71,13 @@ test('a width is a number or null', async () => {
   for (const width of ['524', NaN, undefined]) assert.equal(await bridge.receive({ ...intent, width }), false);
 });
 
+test('a quality is null or a whole step from 1 to 12', async () => {
+  const { bridge } = setUp();
+  const intent = { type: 'setQuality', id: 'a', destination: 'x' };
+  for (const quality of [1, 12, null]) assert.equal(await bridge.receive({ ...intent, quality }), true);
+  for (const quality of [0, 13, 2.5, '3', undefined]) assert.equal(await bridge.receive({ ...intent, quality }), false);
+});
+
 test('a loop takes only its own values', async () => {
   const { bridge } = setUp();
   const intent = { type: 'setLoop', id: 'a', plays: 3, direction: 'bounce' };

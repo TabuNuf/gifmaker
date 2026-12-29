@@ -33,7 +33,9 @@ export class FitSearch {
   }
 
   // Resolves to { fits: true, file, bytes, settings } or { fits: false, bytes, limit },
-  // where bytes is the smallest size reached, null when nothing was encoded.
+  // where bytes is the smallest size reached, null when nothing was encoded. A GIF that fits also
+  // has the `step` of the ladder it was made at. A quality chosen by hand is one encode at its step,
+  // and over the limit it still has its `file` and `step`.
   async run({ recording, clip, target, signal }) {
     const row = findDestination(target.destination);
     const crop = toPixels(clip.square, recording);
@@ -43,6 +45,7 @@ export class FitSearch {
     // Limits and bitrates count what is played, which the cut itself does not.
     const attempt = { job, row, limit, goal: limit * AIM, seconds: playedSeconds(clip), smallest: null, signal };
     const size = outputSize(row, target.format, crop, target.width);
+    if (target.format === 'gif' && target.quality) return this.#makeStep(attempt, size, target.quality);
     const found = target.format === 'gif'
       ? await this.#searchLadder(attempt, size)
       : await this.#searchBitrate(attempt, size, Boolean(target.sound && recording.hasSound && loop?.direction !== 'bounce'));
@@ -57,22 +60,33 @@ export class FitSearch {
     return { file, bytes, settings };
   }
 
+  // The file of one step, or null when a frame or pixel limit rules the step out.
+  async #encodeStep(attempt, fullSize, step) {
+    const { framesPerSecond, quality, widthPercent } = ladder[step - 1];
+    const size = scaled(fullSize, widthPercent);
+    const broken = checkAgainst(attempt.row, 'gif', { seconds: attempt.seconds, ...size, framesPerSecond });
+    if (broken.some((key) => BLOCKING.includes(key))) return null;
+    return { ...await this.#encode(attempt, size, { framesPerSecond, quality }, false), step };
+  }
+
+  // Chosen by hand, the whole limit counts, without the aim under it.
+  async #makeStep(attempt, fullSize, step) {
+    const { limit } = attempt;
+    const made = await this.#encodeStep(attempt, fullSize, step);
+    if (!made) return { fits: false, bytes: null, limit, step };
+    if (made.bytes <= limit) return { fits: true, ...made };
+    return { fits: false, file: made.file, bytes: made.bytes, limit, step };
+  }
+
   // Binary search over the ladder: at most 4 encodes for its 12 steps.
   async #searchLadder(attempt, fullSize) {
-    const { job, row, goal } = attempt;
     let low = 0;
     let high = ladder.length - 1;
     let best = null;
     while (low <= high) {
       const middle = Math.floor((low + high) / 2);
-      const { framesPerSecond, quality, widthPercent } = ladder[middle];
-      const size = scaled(fullSize, widthPercent);
-      const broken = checkAgainst(row, 'gif', { seconds: attempt.seconds, ...size, framesPerSecond });
-      let made = null;
-      if (!broken.some((key) => BLOCKING.includes(key))) {
-        made = await this.#encode(attempt, size, { framesPerSecond, quality }, false);
-      }
-      if (made && made.bytes <= goal) {
+      const made = await this.#encodeStep(attempt, fullSize, middle + 1);
+      if (made && made.bytes <= attempt.goal) {
         best = made;
         high = middle - 1;
       } else {

@@ -71,6 +71,21 @@ test('a destination takes its own width, and keeps it through other ticks', asyn
   assert.deepEqual([...new Set(jobs.map((job) => `${job.format} ${job.size.width}`))], ['gif 524', 'mp4 524']);
 });
 
+test('a quality chosen by hand makes one GIF at that step, and survives closing the project', async () => {
+  const { workspace, jobs, sheet, store } = setUp();
+  await act(workspace, { type: 'open', path: '/a.mp4' }, { type: 'addClip', name: 'A', square, start: 0 },
+    { type: 'setTarget', id: 'clip-1', destination: 'steam-store', format: 'gif', on: true },
+    { type: 'setQuality', id: 'clip-1', destination: 'steam-store', quality: 3 },
+    { type: 'startExport' });
+  assert.deepEqual(jobs.map((job) => job.settings), [{ framesPerSecond: 25, quality: 80 }]);
+  await act(workspace, { type: 'showProjects' });
+  await workspace.flush();
+  const again = setUp({ store });
+  await again.workspace.open('/a.mp4');
+  assert.equal(again.sheet().clips[0].targets[0].quality, 3);
+  assert.equal(sheet().recording, null);
+});
+
 test('a loop belongs to its clip and is checked against the doubled time', async () => {
   const { workspace, jobs, sheet } = setUp();
   await act(workspace, { type: 'open', path: '/a.mp4' },

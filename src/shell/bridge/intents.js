@@ -36,6 +36,7 @@ const INTENTS = {
   setSound: { ...target, sound: flag },
   setLoop: { id, plays: (value) => [0, 1, 2, 3, 5].includes(value), direction: (value) => value === 'forward' || value === 'bounce' },
   setWidth: { id, destination: text, width: (value) => value === null || number(value) },
+  setQuality: { id, destination: text, quality: (value) => value === null || (Number.isInteger(value) && value >= 1 && value <= 12) },
   startExport: {},
   cancelExport: {},
 };

@@ -37,6 +37,7 @@ export function applyEdit(clips, selected, intent) {
     case 'setSound': setSound(clips, intent); break;
     case 'setLoop': clips.setLoop(id, { plays: intent.plays, direction: intent.direction }); break;
     case 'setWidth': clips.setWidth(id, intent.destination, intent.width); break;
+    case 'setQuality': clips.setQuality(id, intent.destination, intent.quality); break;
     default: throw Object.assign(new Error('intent.unknown'), { key: 'intent.unknown' });
   }
   return selected;

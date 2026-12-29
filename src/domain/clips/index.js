@@ -7,6 +7,8 @@ export const MIN_SECONDS = 0.5;
 export const MIN_WIDTH = 64;
 // A clip played back and forth is held whole in memory to be turned around.
 export const MAX_BOUNCE_SECONDS = 15;
+// The steps a GIF's quality can be chosen from: one for each step of the ladder.
+export const QUALITY_STEPS = 12;
 const PLAYS = [0, 1, 2, 3, 5];
 const DIRECTIONS = ['forward', 'bounce'];
 
@@ -14,6 +16,7 @@ const DIRECTIONS = ['forward', 'bounce'];
 export const playedSeconds = ({ start, end, loop }) => (end - start) * (loop?.direction === 'bounce' ? 2 : 1);
 export const tooLongToBounce = ({ start, end, loop }) => loop?.direction === 'bounce' && end - start > MAX_BOUNCE_SECONDS + 1e-9;
 
+const isQuality = (value) => Number.isInteger(value) && value >= 1 && value <= QUALITY_STEPS;
 const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
 const fail = (key) => Object.assign(new RangeError(key), { key });
 const rank = (target) => {
@@ -125,11 +128,12 @@ export class ClipList {
     return this.#change(id, () => {
       // One width per destination: a format ticked later takes the other's.
       const widthOf = (row) => targets.find((each) => each.destination === row.id && each.width != null)?.width ?? null;
-      const chosen = new Map(targets.map(({ destination, format, sound }) => {
+      const chosen = new Map(targets.map(({ destination, format, sound, quality }) => {
         const row = findDestination(destination);
         if (!row.formats.includes(format)) throw fail('clips.format');
         const tick = format === 'mp4' && this.#recording.hasSound && (sound ?? row.soundStartsOn);
-        return [`${row.id} ${format}`, { destination: row.id, format, sound: Boolean(tick), width: widthOf(row) }];
+        const step = format === 'gif' && isQuality(quality) ? quality : null;
+        return [`${row.id} ${format}`, { destination: row.id, format, sound: Boolean(tick), width: widthOf(row), quality: step }];
       }));
       return { targets: [...chosen.values()].sort((a, b) => rank(a) - rank(b)) };
     });
@@ -145,6 +149,15 @@ export class ClipList {
       const even = width === null ? null : Math.max(2 * Math.round(width / 2), MIN_WIDTH);
       const next = even === null || even >= full ? null : even;
       return { targets: clip.targets.map((target) => (target.destination === destination ? { ...target, width: next } : target)) };
+    });
+  }
+
+  // Only a GIF has a quality to choose. Null is Automatic.
+  setQuality(id, destination, quality) {
+    return this.#change(id, (clip) => {
+      if (quality !== null && !isQuality(quality)) throw fail('clips.quality');
+      const chosen = (target) => target.destination === destination && target.format === 'gif';
+      return { targets: clip.targets.map((target) => (chosen(target) ? { ...target, quality } : target)) };
     });
   }
 
@@ -178,10 +191,10 @@ export class ClipList {
 
   // A chosen width stays as saved, even where the square is narrower by now.
   #restoreTarget(id, target) {
-    const { destination, format, sound, width } = target ?? {};
+    const { destination, format, sound, width, quality } = target ?? {};
     const kept = Number.isFinite(width) ? Math.max(2 * Math.round(width / 2), MIN_WIDTH) : null;
     const tick = typeof sound === 'boolean' ? sound : undefined;
-    this.setTargets(id, [...this.#find(id).targets, { destination, format, sound: tick, width: kept }]);
+    this.setTargets(id, [...this.#find(id).targets, { destination, format, sound: tick, width: kept, quality }]);
   }
 
   #latestStart() {
