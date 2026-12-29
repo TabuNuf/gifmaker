@@ -7,6 +7,7 @@ import { createExportList } from './exportList.js';
 import { createLayout } from './layout.js';
 import { listenKeys } from './keys.js';
 import { createSquareLayer } from './squareLayer.js';
+import { createSquaresMenu } from './squaresMenu.js';
 import { stepTime } from './time.js';
 import { createTimeline } from './timeline.js';
 import { createTransport } from './transport.js';
@@ -40,7 +41,9 @@ const clipPanel = createClipPanel({ send });
 const exportList = createExportList({ send });
 const exportButtons = createExportButtons({ send });
 layout.side.append(clipPanel.element, exportList.element);
-layout.actions.append(button({ label: words.square.add, onClick: () => squares.startDrawing() }), ...exportButtons.elements);
+const squaresMenu = createSquaresMenu({ send, time: () => video.time() });
+const newClip = button({ label: words.square.add, onClick: () => squares.startDrawing() });
+layout.actions.append(newClip, squaresMenu.element, ...exportButtons.elements);
 
 listenKeys({
   active: () => Boolean(sheet?.recording),
@@ -71,6 +74,7 @@ window.addEventListener('beforeunload', () => document.activeElement?.blur());
 function draw() {
   layout.show(sheet);
   squares.update(sheet);
+  squaresMenu.update(sheet);
   const { recording } = sheet;
   if (!recording) return video.unload();
   video.load(`recording://open/${recording.id}`, recording.seconds);

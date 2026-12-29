@@ -255,3 +255,32 @@ body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 .export-row .dim,
 .export-detail { grid-column: 1 / -1; }
 .export-detail { font-size: var(--font-small); }
+
+/* The Squares menu, placed under its button. */
+.squares-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 280px;
+  padding: var(--space-3);
+  overflow-y: auto;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+  color: var(--color-text);
+}
+.squares-menu:popover-open { display: flex; flex-direction: column; gap: var(--space-2); }
+.squares-menu > * { flex: none; }
+.squares-menu h2 { margin: 0; font-size: var(--font-size); }
+.squares-menu > p { margin: 0; }
+/* It takes the focus only so that keys land here. */
+.squares-menu:focus-visible { outline: none; }
+.squares-shapes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1); }
+.saved-squares { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.saved-squares li { display: flex; gap: var(--space-1); }
+.saved-squares .saved-use { flex: 1; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; }
+
+.shape-line { display: flex; align-items: flex-end; gap: var(--space-2); }
+.shape-line .select { flex: 1; }
+.clip-body .shape-line .text-field { flex: 1; width: 0; }
+.shape-line .button { min-width: 96px; }

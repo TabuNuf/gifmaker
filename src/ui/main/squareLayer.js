@@ -1,5 +1,5 @@
 // The selected clip's square over the video: draw a new one, move it, resize it, name it.
-import { move, resize, squareFromPoints, HANDLES } from '../../domain/geometry/index.js';
+import { move, resize, shapeOf, squareFromPoints, HANDLES } from '../../domain/geometry/index.js';
 import { textField } from '../components/index.js';
 import { words } from '../words.js';
 import { pictureRect, toBox, toShare } from './pictureArea.js';
@@ -109,7 +109,8 @@ export function createSquareLayer({ send, time }) {
     const clip = !armed && event.target.closest('.square') ? selected() : null;
     const mode = clip ? (handle ?? 'move') : 'draw';
     arm(false);
-    drag = { mode, id: clip?.id, base: clip?.square, from: share(event), at: [event.clientX, event.clientY], start: time() };
+    // A locked square keeps its proportions while it is dragged.
+    drag = { mode, id: clip?.id, base: clip?.square, shape: clip && shapeOf(clip.shape), from: share(event), at: [event.clientX, event.clientY], start: time() };
     element.setPointerCapture(event.pointerId);
     draw();
   });
@@ -122,7 +123,7 @@ export function createSquareLayer({ send, time }) {
     const [dx, dy] = [to.x - drag.from.x, to.y - drag.from.y];
     if (drag.mode === 'draw') drag.square = squareFromPoints(drag.from, to, sheet.recording);
     else if (drag.mode === 'move') drag.square = move(drag.base, dx, dy);
-    else drag.square = resize(drag.base, drag.mode, dx, dy, sheet.recording);
+    else drag.square = resize(drag.base, drag.mode, dx, dy, sheet.recording, drag.shape);
     draw();
     wanted ||= requestAnimationFrame(sendShape);
   });
