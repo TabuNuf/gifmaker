@@ -1,0 +1,44 @@
+// Takes intents from the windows to the workspace, and its sheets back.
+import { readIntent } from './intents.js';
+
+export class Bridge {
+  #workspace;
+  #windows;
+  #chooseFile;
+  #showFile;
+
+  // `chooseFile` asks for a recording and gives its path or null; `showFile` opens a path in Finder.
+  constructor({ workspace, windows, chooseFile, showFile }) {
+    this.#workspace = workspace;
+    this.#windows = windows;
+    this.#chooseFile = chooseFile;
+    this.#showFile = showFile;
+    workspace.onChange(() => this.#send());
+  }
+
+  // False when the message was refused.
+  async receive(message) {
+    const intent = readIntent(message);
+    if (!intent) return false;
+    if (intent.type === 'ready') this.#send();
+    else if (intent.type === 'chooseRecording') await this.#choose();
+    else if (intent.type === 'showExport') this.#show(intent.row);
+    else await this.#workspace.apply(intent);
+    return true;
+  }
+
+  async #choose() {
+    const path = await this.#chooseFile();
+    if (path) await this.#workspace.apply({ type: 'open', path });
+  }
+
+  // The page names a row of the export list, and only a file made for it is shown.
+  #show(rowId) {
+    const row = this.#workspace.mainSheet().exports.rows.find(({ id }) => id === rowId);
+    if (row?.path) this.#showFile(row.path);
+  }
+
+  #send() {
+    this.#windows.sendMain(this.#workspace.mainSheet());
+  }
+}

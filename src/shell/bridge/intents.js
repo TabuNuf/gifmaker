@@ -1,0 +1,41 @@
+// Every message a window may send, with the values it must carry.
+const text = (value) => typeof value === 'string' && value.length > 0 && value.length <= 4096;
+const id = text;
+const flag = (value) => typeof value === 'boolean';
+const number = Number.isFinite;
+const square = (value) => value !== null && typeof value === 'object' && Object.keys(value).length === 4
+  && ['x', 'y', 'width', 'height'].every((side) => number(value[side]));
+const target = { id, destination: text, format: (value) => value === 'gif' || value === 'mp4' };
+
+const INTENTS = {
+  // Answered by the shell.
+  ready: {},
+  chooseRecording: {},
+  showExport: { row: id },
+  // Passed on to the workspace.
+  open: { path: text },
+  selectClip: { id },
+  addClip: { name: text, square, start: number },
+  renameClip: { id, name: text },
+  moveClip: { id, start: number },
+  trimClip: { id, start: number, end: number },
+  reshapeClip: { id, square },
+  duplicateClip: { id },
+  removeClip: { id },
+  includeClip: { id, included: flag },
+  setTarget: { ...target, on: flag },
+  setSound: { ...target, sound: flag },
+  startExport: {},
+  cancelExport: {},
+};
+
+// The intent with only its known values, or null when anything is missing, extra or of the wrong kind.
+export function readIntent(message) {
+  if (message === null || typeof message !== 'object' || !Object.hasOwn(INTENTS, message.type)) return null;
+  const { type, ...values } = message;
+  const checks = INTENTS[type];
+  const names = Object.keys(checks);
+  if (Object.keys(values).length !== names.length) return null;
+  if (!names.every((name) => Object.hasOwn(values, name) && checks[name](values[name]))) return null;
+  return { type, ...values };
+}

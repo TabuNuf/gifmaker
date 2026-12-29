@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Bridge } from '../src/shell/bridge/index.js';
+
+function setUp({ chosen = null } = {}) {
+  const seen = { applied: [], sent: [], shown: [] };
+  let changed;
+  const workspace = {
+    onChange: (listener) => { changed = listener; },
+    apply: (intent) => seen.applied.push(intent),
+    mainSheet: () => ({ exports: { rows: [{ id: 'r1', path: '/d/a.gif' }, { id: 'r2', path: null }] } }),
+  };
+  const bridge = new Bridge({
+    workspace, windows: { sendMain: (sheet) => seen.sent.push(sheet) },
+    chooseFile: async () => chosen, showFile: (path) => seen.shown.push(path),
+  });
+  return { bridge, seen, change: () => changed() };
+}
+
+test('a known intent reaches the workspace, and each change sends a sheet', async () => {
+  const { bridge, seen, change } = setUp();
+  const intent = { type: 'addClip', name: 'Jump', square: { x: 0, y: 0, width: 0.5, height: 0.5 }, start: 2 };
+  assert.equal(await bridge.receive(intent), true);
+  assert.deepEqual(seen.applied, [intent]);
+  change();
+  await bridge.receive({ type: 'ready' });
+  assert.equal(seen.sent.length, 2);
+});
+
+test('unknown intents and wrong values are refused', async () => {
+  const { bridge, seen } = setUp();
+  const refused = [
+    null, 'open', {}, { type: 'quit' }, { type: 'toString' }, { type: '__proto__' },
+    { type: 'selectClip' }, { type: 'selectClip', id: 4 }, { type: 'selectClip', id: 'a', more: 1 },
+    { type: 'moveClip', id: 'a', start: NaN }, { type: 'includeClip', id: 'a', included: 'yes' },
+    { type: 'reshapeClip', id: 'a', square: { x: 0, y: 0, width: 1 } }, { type: 'reshapeClip', id: 'a', square: null },
+    { type: 'setTarget', id: 'a', destination: 'x', format: 'exe', on: true },
+  ];
+  for (const message of refused) assert.equal(await bridge.receive(message), false, JSON.stringify(message));
+  assert.deepEqual(seen.applied, []);
+});
+
+test('choosing a file opens it, and choosing none does nothing', async () => {
+  const some = setUp({ chosen: '/a.mp4' });
+  await some.bridge.receive({ type: 'chooseRecording' });
+  assert.deepEqual(some.seen.applied, [{ type: 'open', path: '/a.mp4' }]);
+  const none = setUp();
+  await none.bridge.receive({ type: 'chooseRecording' });
+  assert.deepEqual(none.seen.applied, []);
+});
+
+test('Finder shows only a file the export list made', async () => {
+  const { bridge, seen } = setUp();
+  for (const row of ['r1', 'r2', '/etc/passwd']) await bridge.receive({ type: 'showExport', row });
+  assert.deepEqual(seen.shown, ['/d/a.gif']);
+});
